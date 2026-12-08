@@ -545,15 +545,15 @@ project makes it easier to run your code on other machines.</p>
 <div class="panel panel-default">
 <div class="panel-heading">
 <p class="panel-title">
-<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongahrefhttpsgithubcomSophieAliceMTIntegrationtree95d0e0908cfa03e963b778e8ceced78a78ce826etargetblank95d0e09a">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongahrefhttpsgithubcomSophieAliceMTIntegrationtreec17938adaf43498cf03516ed03d619caa001d54dtargetblankc17938aa">
 <span class="glyphicon glyphicon-ok text-success"
 aria-hidden="true"></span> <strong>Repository version:</strong>
-<a href="https://github.com/Sophie-Alice/MT_Integration/tree/95d0e0908cfa03e963b778e8ceced78a78ce826e" target="_blank">95d0e09</a>
+<a href="https://github.com/Sophie-Alice/MT_Integration/tree/c17938adaf43498cf03516ed03d619caa001d54d" target="_blank">c17938a</a>
 </a>
 </p>
 </div>
 <div
-id="strongRepositoryversionstrongahrefhttpsgithubcomSophieAliceMTIntegrationtree95d0e0908cfa03e963b778e8ceced78a78ce826etargetblank95d0e09a"
+id="strongRepositoryversionstrongahrefhttpsgithubcomSophieAliceMTIntegrationtreec17938adaf43498cf03516ed03d619caa001d54dtargetblankc17938aa"
 class="panel-collapse collapse">
 <div class="panel-body">
 <p>
@@ -563,7 +563,7 @@ reproducibility.
 </p>
 <p>
 The results in this page were generated with repository version
-<a href="https://github.com/Sophie-Alice/MT_Integration/tree/95d0e0908cfa03e963b778e8ceced78a78ce826e" target="_blank">95d0e09</a>.
+<a href="https://github.com/Sophie-Alice/MT_Integration/tree/c17938adaf43498cf03516ed03d619caa001d54d" target="_blank">c17938a</a>.
 See the <em>Past versions</em> tab to see a history of the changes made
 to the R Markdown and HTML files.
 </p>
@@ -630,6 +630,41 @@ Message
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+Rmd
+</td>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/c17938adaf43498cf03516ed03d619caa001d54d/analysis/Kuppe_All_CellTypes_Mapping_Symphony.Rmd" target="_blank">c17938a</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+<td>
+Kuppe reference and Symphony mapping reports; outputs moved outside the
+project
+</td>
+</tr>
+<tr>
+<td>
+html
+</td>
+<td>
+<a href="https://rawcdn.githack.com/Sophie-Alice/MT_Integration/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/Kuppe_All_CellTypes_Mapping_Symphony.html" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+<td>
+Build site.
+</td>
+</tr>
 <tr>
 <td>
 Rmd
@@ -1062,8 +1097,10 @@ their PDFs only the point layers are rasterised (via ggrastr), while
 text and axes remain vector graphics. If ggrastr is not installed, these
 UMAPs are exported as PNG only.</p>
 <pre class="r"><code>use_raster &lt;- rasterise_dense_points &amp;&amp; requireNamespace(&quot;ggrastr&quot;, quietly = TRUE)
-dense_points &lt;- function(...) {
-  layer &lt;- ggplot2::geom_point(...)
+# Enlarges all UMAP points by this factor (1 = original size).
+point_size_factor &lt;- 2
+dense_points &lt;- function(..., size = 0.5) {
+  layer &lt;- ggplot2::geom_point(..., size = size * point_size_factor)
   if (use_raster) ggrastr::rasterise(layer, dpi = 300) else layer
 }
 fmt_n &lt;- function(x) scales::comma(as.numeric(x), accuracy = 1)
@@ -1443,6 +1480,43 @@ p_reference &lt;- ggplot(reference_plot, aes(UMAP_1, UMAP_2, colour = celltype))
   )
 print(p_reference)</code></pre>
 <p><img src="figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/reference-umap-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-reference-umap-1">
+Past versions of reference-umap-1.png
+</button>
+</p>
+<div id="fig-reference-umap-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/reference-umap-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_figure(p_reference, &quot;01_Reference_UMAP_labelled&quot;, 11, 8.5, pdf = use_raster)</code></pre>
 </div>
 </div>
@@ -1710,6 +1784,43 @@ p_overlay &lt;- ggplot() +
   )
 print(p_overlay)</code></pre>
 <p><img src="figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/overlay-umap-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-overlay-umap-1">
+Past versions of overlay-umap-1.png
+</button>
+</p>
+<div id="fig-overlay-umap-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/overlay-umap-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_figure(p_overlay, &quot;02_Reference_UMAP_microtissue_overlay&quot;, 11, 8.5, pdf = use_raster)</code></pre>
 </div>
 <div id="the-four-libraries-on-identical-coordinates"
@@ -1744,6 +1855,43 @@ p_treatment &lt;- ggplot() +
   paper_theme(15)
 print(p_treatment)</code></pre>
 <p><img src="figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/treatment-panels-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-treatment-panels-1">
+Past versions of treatment-panels-1.png
+</button>
+</p>
+<div id="fig-treatment-panels-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/treatment-panels-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_figure(p_treatment, &quot;03_Reference_UMAP_by_library&quot;, 12, 12, pdf = use_raster)</code></pre>
 </div>
 <div id="additional-prediction-confidence-on-the-reference-embedding"
@@ -1782,6 +1930,43 @@ p_score_umap &lt;- ggplot() +
   theme(legend.key.height = grid::unit(1.2, &quot;cm&quot;))
 print(p_score_umap)</code></pre>
 <p><img src="figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/score-umap-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-score-umap-1">
+Past versions of score-umap-1.png
+</button>
+</p>
+<div id="fig-score-umap-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/score-umap-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_figure(p_score_umap, &quot;04_Additional_prediction_confidence_on_reference&quot;, 14, 6,
             pdf = use_raster)</code></pre>
 </div>
@@ -1820,6 +2005,43 @@ drawn first, rarer identities on top.</p>
               pdf = use_raster)
 }</code></pre>
 <p><img src="figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/own-umap-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-own-umap-1">
+Past versions of own-umap-1.png
+</button>
+</p>
+<div id="fig-own-umap-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/own-umap-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 </div>
 <div id="predicted-reference-identities-within-each-query-cell-type"
@@ -1912,6 +2134,43 @@ p_overview &lt;- ggplot(overview_plot[overview_plot$n_nuclei &gt; 0, ],
                         &quot;Uncertain: prediction confidence below &quot;, uncertain_threshold, &quot;.&quot;))
 print(p_overview)</code></pre>
 <p><img src="figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/mapping-overview-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-mapping-overview-1">
+Past versions of mapping-overview-1.png
+</button>
+</p>
+<div id="fig-mapping-overview-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/mapping-overview-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_figure(p_overview, &quot;06_Mapping_overview_stacked&quot;, 12.5, 7)</code></pre>
 </div>
 <div id="mapping-bar-plots-by-query-cell-type"
@@ -1956,6 +2215,43 @@ each denominator.</p>
 <pre class="r"><code>p_bars_cm &lt;- plot_mapping_bars(&quot;CM&quot;)
 print(p_bars_cm)</code></pre>
 <p><img src="figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/bars-cm-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-bars-cm-1">
+Past versions of bars-cm-1.png
+</button>
+</p>
+<div id="fig-bars-cm-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/bars-cm-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_figure(p_bars_cm, &quot;07_Mapping_bars_CM&quot;, 12, bar_fig_heights[[&quot;CM&quot;]])</code></pre>
 </div>
 <div id="fibroblasts" class="section level3">
@@ -1963,6 +2259,43 @@ print(p_bars_cm)</code></pre>
 <pre class="r"><code>p_bars_fb &lt;- plot_mapping_bars(&quot;FB&quot;)
 print(p_bars_fb)</code></pre>
 <p><img src="figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/bars-fb-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-bars-fb-1">
+Past versions of bars-fb-1.png
+</button>
+</p>
+<div id="fig-bars-fb-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/bars-fb-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_figure(p_bars_fb, &quot;08_Mapping_bars_FB&quot;, 12, bar_fig_heights[[&quot;FB&quot;]])</code></pre>
 </div>
 <div id="macrophages" class="section level3">
@@ -1974,6 +2307,43 @@ print(p_bars_mac)</code></pre>
 <pre><code>Warning: Removed 10 rows containing missing values or values outside the scale range
 (`geom_text()`).</code></pre>
 <p><img src="figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/bars-mac-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-bars-mac-1">
+Past versions of bars-mac-1.png
+</button>
+</p>
+<div id="fig-bars-mac-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/bars-mac-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_figure(p_bars_mac, &quot;09_Mapping_bars_Mac&quot;, 12, bar_fig_heights[[&quot;Mac&quot;]])</code></pre>
 <pre><code>Warning: Removed 10 rows containing missing values or values outside the scale range
 (`geom_col()`).
@@ -1991,6 +2361,43 @@ which adult cardiac identities they resemble most.</p>
 <pre class="r"><code>p_bars_other &lt;- plot_mapping_bars(&quot;Other&quot;)
 print(p_bars_other)</code></pre>
 <p><img src="figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/bars-other-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-bars-other-1">
+Past versions of bars-other-1.png
+</button>
+</p>
+<div id="fig-bars-other-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/bars-other-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_figure(p_bars_other, &quot;09b_Mapping_bars_Other&quot;, 12, bar_fig_heights[[&quot;Other&quot;]])</code></pre>
 </div>
 </div>
@@ -2031,6 +2438,43 @@ p_heat &lt;- ggplot(heat, aes(mapped_identity, row_label, fill = percent)) +
         strip.placement = &quot;outside&quot;, strip.text.y.left = element_text(angle = 90))
 print(p_heat)</code></pre>
 <p><img src="figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/agreement-heatmap-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-agreement-heatmap-1">
+Past versions of agreement-heatmap-1.png
+</button>
+</p>
+<div id="fig-agreement-heatmap-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/agreement-heatmap-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_figure(p_heat, &quot;10_Annotation_agreement_heatmap&quot;, 12, 9.5)</code></pre>
 </div>
 <div id="additional-agreement-at-the-level-of-annotated-cell-types"
@@ -2077,6 +2521,43 @@ p_state_heat &lt;- ggplot(state_tab, aes(mapped_identity, row_label, fill = perc
         axis.line = element_blank(), axis.ticks = element_blank())
 print(p_state_heat)</code></pre>
 <p><img src="figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/state-heatmap-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-state-heatmap-1">
+Past versions of state-heatmap-1.png
+</button>
+</p>
+<div id="fig-state-heatmap-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/state-heatmap-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_figure(p_state_heat, &quot;11_Additional_state_agreement_heatmap&quot;, 12, 8)
 
 state_by_treatment &lt;- as.data.frame(table(
@@ -2204,6 +2685,43 @@ plot_score_distribution &lt;- function(column, y_label, title, caption, threshol
 )
 print(p_scores)</code></pre>
 <p><img src="figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/score-distributions-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-score-distributions-1">
+Past versions of score-distributions-1.png
+</button>
+</p>
+<div id="fig-score-distributions-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/score-distributions-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_figure(p_scores, &quot;12_Prediction_confidence_distributions&quot;, 12, 6)</code></pre>
 </div>
 <div id="proportion-of-uncertain-assignments" class="section level2">
@@ -2241,6 +2759,43 @@ p_uncertain &lt;- ggplot(uncertain_data, aes(treatment, percent_uncertain, fill 
                         &quot;. Denominator: nuclei of that query cell type in that treatment.&quot;))
 print(p_uncertain)</code></pre>
 <p><img src="figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/uncertain-proportions-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-uncertain-proportions-1">
+Past versions of uncertain-proportions-1.png
+</button>
+</p>
+<div id="fig-uncertain-proportions-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/uncertain-proportions-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_figure(p_uncertain, &quot;13_Uncertain_proportions&quot;, 12, 5.5)</code></pre>
 </div>
 <div id="additional-sensitivity-to-the-uncertainty-threshold"
@@ -2276,6 +2831,43 @@ p_sweep &lt;- ggplot(sweep, aes(threshold, percent_below, colour = treatment)) +
   theme(legend.position = &quot;top&quot;, legend.justification = &quot;left&quot;)
 print(p_sweep)</code></pre>
 <p><img src="figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/threshold-sweep-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-threshold-sweep-1">
+Past versions of threshold-sweep-1.png
+</button>
+</p>
+<div id="fig-threshold-sweep-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/threshold-sweep-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_figure(p_sweep, &quot;14_Additional_threshold_sensitivity&quot;, 12, 5.5)
 save_table(sweep, &quot;06_Threshold_sensitivity.csv&quot;)</code></pre>
 </div>
@@ -2320,6 +2912,43 @@ including the part the correction later removes.</p>
 )
 print(p_mapping_metric)</code></pre>
 <p><img src="figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/mapping-metric-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-mapping-metric-1">
+Past versions of mapping-metric-1.png
+</button>
+</p>
+<div id="fig-mapping-metric-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/mapping-metric-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_figure(p_mapping_metric, &quot;15_Additional_mapping_metric&quot;, 12, 6)
 mapping_metric_summary &lt;- do.call(rbind, lapply(split(mapping_results,
     list(mapping_results$treatment, mapping_results$celltype_final), drop = TRUE),
@@ -2388,6 +3017,43 @@ if (nrow(cluster_plot)) {
   cat(&quot;No cluster is large enough for the per-cluster metric.\n&quot;)
 }</code></pre>
 <p><img src="figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/cluster-mapping-metric-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-cluster-mapping-metric-1">
+Past versions of cluster-mapping-metric-1.png
+</button>
+</p>
+<div id="fig-cluster-mapping-metric-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/cluster-mapping-metric-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>show_table(cluster_metric[, c(&quot;cluster_res0.2&quot;, &quot;state_label&quot;, &quot;n_nuclei&quot;, &quot;distance_score&quot;)])</code></pre>
 <div class="datatables html-widget html-fill-item" id="htmlwidget-983315589fed18d622a7" style="width:100%;height:auto;"></div>
 <script type="application/json" data-for="htmlwidget-983315589fed18d622a7">{"x":{"filter":"top","vertical":false,"filterHTML":"<tr>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"integer\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n    <div style=\"display: none;position: absolute;width: 200px;opacity: 1\">\n      <div data-min=\"584\" data-max=\"7883\"><\/div>\n      <span style=\"float: left;\"><\/span>\n      <span style=\"float: right;\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"number\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n    <div style=\"display: none;position: absolute;width: 200px;opacity: 1\">\n      <div data-min=\"10.4771585244106\" data-max=\"16.9848557206749\" data-scale=\"14\"><\/div>\n      <span style=\"float: left;\"><\/span>\n      <span style=\"float: right;\"><\/span>\n    <\/div>\n  <\/td>\n<\/tr>","data":[["Cardiac Fibroblasts","Cardiomyocytes","Hypoxic Core?","Macrophages","Proliferating Cardiomyocytes","Unknown?"],["Cardiac Fibroblasts  Cardiac Fibroblasts","Cardiomyocytes  Cardiomyocytes","Hypoxic Core?  Hypoxic Core?","Macrophages  Macrophages","Proliferating Cardiomyocytes  Proliferating Cardiomyocytes","Unknown?  Unknown?"],[1169,7883,644,1126,1418,584],[11.4344655328354,11.54072794147947,12.80500125606773,10.47715852441059,16.98485572067488,12.29922645367347]],"container":"<table class=\"display\">\n  <thead>\n    <tr>\n      <th>cluster_res0.2<\/th>\n      <th>state_label<\/th>\n      <th>n_nuclei<\/th>\n      <th>distance_score<\/th>\n    <\/tr>\n  <\/thead>\n<\/table>","options":{"pageLength":10,"scrollX":true,"autoWidth":true,"columnDefs":[{"className":"dt-right","targets":[2,3]},{"name":"cluster_res0.2","targets":0},{"name":"state_label","targets":1},{"name":"n_nuclei","targets":2},{"name":"distance_score","targets":3}],"order":[],"orderClasses":false,"orderCellsTop":true},"selection":{"mode":"multiple","selected":null,"target":"row","selectable":null}},"evals":[],"jsHooks":[]}</script>
@@ -2541,6 +3207,43 @@ p_contrasts &lt;- ggplot(contrast_plot, aes(difference_percentage_points, identi
   theme(strip.text = element_text(size = 10.5))
 print(p_contrasts)</code></pre>
 <p><img src="figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/treatment-contrast-plot-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-treatment-contrast-plot-1">
+Past versions of treatment-contrast-plot-1.png
+</button>
+</p>
+<div id="fig-treatment-contrast-plot-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/treatment-contrast-plot-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_figure(p_contrasts, &quot;17_Condition_differences_mapped_identity&quot;, 17, 13)
 
 # This object has no QC-flagged cluster; the cluster-5 sensitivity table of the
@@ -2587,6 +3290,43 @@ p_agreement &lt;- ggplot(agreement, aes(treatment, percent_same, fill = treatmen
   theme(axis.text.x = element_text(angle = 35, hjust = 1))
 print(p_agreement)</code></pre>
 <p><img src="figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/reference-sensitivity-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-reference-sensitivity-1">
+Past versions of reference-sensitivity-1.png
+</button>
+</p>
+<div id="fig-reference-sensitivity-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_All_CellTypes_Mapping_Symphony.Rmd/reference-sensitivity-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_figure(p_agreement, &quot;18_Additional_reference_sensitivity_agreement&quot;, 14, 6.5)
 sensitivity_counts &lt;- tabulate_mapping(mapping_results, &quot;sensitivity_mapped_identity&quot;)
 save_table(agreement[, c(&quot;treatment&quot;, &quot;query_celltype&quot;, &quot;n_nuclei&quot;, &quot;n_same&quot;, &quot;percent_same&quot;)],
@@ -2720,7 +3460,7 @@ if (export_results) {
 show_table(data.frame(field = names(provenance), value = unlist(provenance[1, ]),
                       row.names = NULL), page_length = 20L)</code></pre>
 <div class="datatables html-widget html-fill-item" id="htmlwidget-873249b169eb6149d57e" style="width:100%;height:auto;"></div>
-<script type="application/json" data-for="htmlwidget-873249b169eb6149d57e">{"x":{"filter":"top","vertical":false,"filterHTML":"<tr>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n<\/tr>","data":[["query_rds","query_md5","n_query_nuclei","primary_reference","primary_reference_signature","sensitivity_reference","mapping_signature","mapping_status","mapping_created","knn_k","uncertain_threshold","strict_threshold","Seurat","symphony","uwot","report_time"],["/shares/rheumatologie.usz/Sophie/Gabi_Projects/Data_Sets_Heart/Post_Annotation.rds","654095e692e5a6f31ceca65dab0ec872","12824","/home/sopwag/Gabi_Project_Setup/MT_Integration/output/Kuppe_reference/Symphony_references/Kuppe_AllCellTypes_patient_symphony_reference.rds","7f26e9840fedc037","/home/sopwag/Gabi_Project_Setup/MT_Integration/output/Kuppe_reference/Symphony_references/Kuppe_AllCellTypes_patient_sample_symphony_reference.rds","babdd781374f9f17","Reused saved mapping","2026-12-08 14:19:12.224194","30","0.5","0.75","5.4.0","0.1.3","0.2.4","2026-12-08 15:34:50 CET"]],"container":"<table class=\"display\">\n  <thead>\n    <tr>\n      <th>field<\/th>\n      <th>value<\/th>\n    <\/tr>\n  <\/thead>\n<\/table>","options":{"pageLength":20,"scrollX":true,"autoWidth":true,"columnDefs":[{"name":"field","targets":0},{"name":"value","targets":1}],"order":[],"orderClasses":false,"orderCellsTop":true,"lengthMenu":[10,20,25,50,100]},"selection":{"mode":"multiple","selected":null,"target":"row","selectable":null}},"evals":[],"jsHooks":[]}</script>
+<script type="application/json" data-for="htmlwidget-873249b169eb6149d57e">{"x":{"filter":"top","vertical":false,"filterHTML":"<tr>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n<\/tr>","data":[["query_rds","query_md5","n_query_nuclei","primary_reference","primary_reference_signature","sensitivity_reference","mapping_signature","mapping_status","mapping_created","knn_k","uncertain_threshold","strict_threshold","Seurat","symphony","uwot","report_time"],["/shares/rheumatologie.usz/Sophie/Gabi_Projects/Data_Sets_Heart/Post_Annotation.rds","654095e692e5a6f31ceca65dab0ec872","12824","/home/sopwag/Gabi_Project_Setup/MT_Integration/output/Kuppe_reference/Symphony_references/Kuppe_AllCellTypes_patient_symphony_reference.rds","7f26e9840fedc037","/home/sopwag/Gabi_Project_Setup/MT_Integration/output/Kuppe_reference/Symphony_references/Kuppe_AllCellTypes_patient_sample_symphony_reference.rds","babdd781374f9f17","Reused saved mapping","2026-12-08 14:19:12.224194","30","0.5","0.75","5.4.0","0.1.3","0.2.4","2026-12-08 16:29:25 CET"]],"container":"<table class=\"display\">\n  <thead>\n    <tr>\n      <th>field<\/th>\n      <th>value<\/th>\n    <\/tr>\n  <\/thead>\n<\/table>","options":{"pageLength":20,"scrollX":true,"autoWidth":true,"columnDefs":[{"name":"field","targets":0},{"name":"value","targets":1}],"order":[],"orderClasses":false,"orderCellsTop":true,"lengthMenu":[10,20,25,50,100]},"selection":{"mode":"multiple","selected":null,"target":"row","selectable":null}},"evals":[],"jsHooks":[]}</script>
 </div>
 <div id="session-information" class="section level2">
 <h2>10.3. Session information</h2>

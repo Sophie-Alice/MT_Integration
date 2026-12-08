@@ -545,15 +545,15 @@ project makes it easier to run your code on other machines.</p>
 <div class="panel panel-default">
 <div class="panel-heading">
 <p class="panel-title">
-<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongahrefhttpsgithubcomSophieAliceMTIntegrationtree95d0e0908cfa03e963b778e8ceced78a78ce826etargetblank95d0e09a">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongahrefhttpsgithubcomSophieAliceMTIntegrationtreec17938adaf43498cf03516ed03d619caa001d54dtargetblankc17938aa">
 <span class="glyphicon glyphicon-ok text-success"
 aria-hidden="true"></span> <strong>Repository version:</strong>
-<a href="https://github.com/Sophie-Alice/MT_Integration/tree/95d0e0908cfa03e963b778e8ceced78a78ce826e" target="_blank">95d0e09</a>
+<a href="https://github.com/Sophie-Alice/MT_Integration/tree/c17938adaf43498cf03516ed03d619caa001d54d" target="_blank">c17938a</a>
 </a>
 </p>
 </div>
 <div
-id="strongRepositoryversionstrongahrefhttpsgithubcomSophieAliceMTIntegrationtree95d0e0908cfa03e963b778e8ceced78a78ce826etargetblank95d0e09a"
+id="strongRepositoryversionstrongahrefhttpsgithubcomSophieAliceMTIntegrationtreec17938adaf43498cf03516ed03d619caa001d54dtargetblankc17938aa"
 class="panel-collapse collapse">
 <div class="panel-body">
 <p>
@@ -563,7 +563,7 @@ reproducibility.
 </p>
 <p>
 The results in this page were generated with repository version
-<a href="https://github.com/Sophie-Alice/MT_Integration/tree/95d0e0908cfa03e963b778e8ceced78a78ce826e" target="_blank">95d0e09</a>.
+<a href="https://github.com/Sophie-Alice/MT_Integration/tree/c17938adaf43498cf03516ed03d619caa001d54d" target="_blank">c17938a</a>.
 See the <em>Past versions</em> tab to see a history of the changes made
 to the R Markdown and HTML files.
 </p>
@@ -630,6 +630,41 @@ Message
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+Rmd
+</td>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/c17938adaf43498cf03516ed03d619caa001d54d/analysis/Kuppe_Symphony_Reference_FB_Mural.Rmd" target="_blank">c17938a</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+<td>
+Kuppe reference and Symphony mapping reports; outputs moved outside the
+project
+</td>
+</tr>
+<tr>
+<td>
+html
+</td>
+<td>
+<a href="https://rawcdn.githack.com/Sophie-Alice/MT_Integration/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/Kuppe_Symphony_Reference_FB_Mural.html" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+<td>
+Build site.
+</td>
+</tr>
 <tr>
 <td>
 Rmd
@@ -962,8 +997,10 @@ Figures and tables: /home/sopwag/Gabi_Project_Setup/MT_Integration/output/Kuppe_
 point layers are rasterised (via ggrastr) so that text stays vector;
 without ggrastr these figures are exported as PNG only.</p>
 <pre class="r"><code>use_raster &lt;- rasterise_dense_points &amp;&amp; requireNamespace(&quot;ggrastr&quot;, quietly = TRUE)
-dense_points &lt;- function(...) {
-  layer &lt;- ggplot2::geom_point(...)
+# Enlarges all UMAP points by this factor (1 = original size).
+point_size_factor &lt;- 2
+dense_points &lt;- function(..., size = 0.5) {
+  layer &lt;- ggplot2::geom_point(..., size = size * point_size_factor)
   if (use_raster) ggrastr::rasterise(layer, dpi = 300) else layer
 }
 fmt_n &lt;- function(x) scales::comma(as.numeric(x), accuracy = 1)
@@ -1353,6 +1390,43 @@ p_patients &lt;- ggplot(patient_counts, aes(n_nuclei, patient, fill = label)) +
        caption = &quot;Fibroblasts by published state; pericytes and vSMCs by broad label.&quot;)
 print(p_patients)</code></pre>
 <p><img src="figure/Kuppe_Symphony_Reference_FB_Mural.Rmd/nuclei-per-patient-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-nuclei-per-patient-1">
+Past versions of nuclei-per-patient-1.png
+</button>
+</p>
+<div id="fig-nuclei-per-patient-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_Symphony_Reference_FB_Mural.Rmd/nuclei-per-patient-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_figure(p_patients, &quot;01_Nuclei_per_patient&quot;, 11, 7.5)
 save_table(patient_counts, &quot;03_Nuclei_per_patient_and_label.csv&quot;)</code></pre>
 </div>
@@ -1497,6 +1571,43 @@ position.</p>
 )
 print(p_labels)</code></pre>
 <p><img src="figure/Kuppe_Symphony_Reference_FB_Mural.Rmd/labelled-umap-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-labelled-umap-1">
+Past versions of labelled-umap-1.png
+</button>
+</p>
+<div id="fig-labelled-umap-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_Symphony_Reference_FB_Mural.Rmd/labelled-umap-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_figure(p_labels, &quot;02_Reference_UMAP_labels&quot;, 11.5, 8.5, pdf = use_raster)</code></pre>
 </div>
 <div id="broad-cell-types" class="section level2">
@@ -1510,6 +1621,43 @@ between them visible as contact zones.</p>
 )
 print(p_celltypes)</code></pre>
 <p><img src="figure/Kuppe_Symphony_Reference_FB_Mural.Rmd/celltype-umap-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-celltype-umap-1">
+Past versions of celltype-umap-1.png
+</button>
+</p>
+<div id="fig-celltype-umap-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_Symphony_Reference_FB_Mural.Rmd/celltype-umap-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_figure(p_celltypes, &quot;03_Reference_UMAP_celltypes&quot;, 11, 8.5, pdf = use_raster)</code></pre>
 </div>
 <div id="each-patient-on-the-corrected-reference"
@@ -1543,6 +1691,43 @@ p_patient_panels &lt;- ggplot() +
         legend.position = &quot;bottom&quot;)
 print(p_patient_panels)</code></pre>
 <p><img src="figure/Kuppe_Symphony_Reference_FB_Mural.Rmd/patient-panels-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-patient-panels-1">
+Past versions of patient-panels-1.png
+</button>
+</p>
+<div id="fig-patient-panels-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_Symphony_Reference_FB_Mural.Rmd/patient-panels-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_figure(p_patient_panels, &quot;04_Reference_patient_panels&quot;, 14, patient_panel_height,
             pdf = use_raster)</code></pre>
 </div>
@@ -1570,6 +1755,43 @@ p_zones &lt;- ggplot(zone_data, aes(UMAP_1, UMAP_2, colour = region)) +
        x = &quot;Reference UMAP 1&quot;, y = &quot;Reference UMAP 2&quot;, colour = &quot;Zone&quot;)
 print(p_zones)</code></pre>
 <p><img src="figure/Kuppe_Symphony_Reference_FB_Mural.Rmd/zone-umap-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-zone-umap-1">
+Past versions of zone-umap-1.png
+</button>
+</p>
+<div id="fig-zone-umap-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_Symphony_Reference_FB_Mural.Rmd/zone-umap-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_figure(p_zones, &quot;05_Reference_UMAP_zones&quot;, 11, 8.5, pdf = use_raster)</code></pre>
 </div>
 <div id="patient-mixing-and-local-structure" class="section level2">
@@ -1655,6 +1877,43 @@ p_metrics &lt;- plot_integration(integration_summary, setdiff(label_levels, no_s
                               c(&quot;Uncorrected&quot;, &quot;Corrected&quot;), &quot;Embedding&quot;)
 print(p_metrics)</code></pre>
 <p><img src="figure/Kuppe_Symphony_Reference_FB_Mural.Rmd/integration-metrics-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-integration-metrics-1">
+Past versions of integration-metrics-1.png
+</button>
+</p>
+<div id="fig-integration-metrics-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_Symphony_Reference_FB_Mural.Rmd/integration-metrics-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_figure(p_metrics, &quot;06_Patient_mixing_and_local_structure&quot;, 13, 6.5)
 save_table(integration_summary, &quot;05_Integration_metrics.csv&quot;)
 show_table(integration_summary, page_length = 12L)</code></pre>
@@ -1695,6 +1954,43 @@ symbol means that no patient qualified in that reference.</p>
   save_table(comparison_summary, &quot;06_Additional_FB_only_versus_FB_mural_metrics.csv&quot;)
 }</code></pre>
 <p><img src="figure/Kuppe_Symphony_Reference_FB_Mural.Rmd/compare-fb-only-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-compare-fb-only-1">
+Past versions of compare-fb-only-1.png
+</button>
+</p>
+<div id="fig-compare-fb-only-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_Symphony_Reference_FB_Mural.Rmd/compare-fb-only-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 </div>
 <div id="leave-one-patient-out-validation" class="section level1">
@@ -1864,6 +2160,43 @@ if (!is.null(validation)) {
   }
 }</code></pre>
 <p><img src="figure/Kuppe_Symphony_Reference_FB_Mural.Rmd/validation-accuracy-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-validation-accuracy-1">
+Past versions of validation-accuracy-1.png
+</button>
+</p>
+<div id="fig-validation-accuracy-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_Symphony_Reference_FB_Mural.Rmd/validation-accuracy-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="where-misassigned-nuclei-go" class="section level2">
 <h2>6.3. Where misassigned nuclei go</h2>
@@ -1908,6 +2241,43 @@ as in the mapping reports.</p>
              &quot;08_Validation_confusion.csv&quot;)
 }</code></pre>
 <p><img src="figure/Kuppe_Symphony_Reference_FB_Mural.Rmd/validation-confusion-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-validation-confusion-1">
+Past versions of validation-confusion-1.png
+</button>
+</p>
+<div id="fig-validation-confusion-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_Symphony_Reference_FB_Mural.Rmd/validation-confusion-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="fibroblasts-pericytes-and-vsmcs-at-the-broad-level"
 class="section level2">
@@ -1954,6 +2324,43 @@ if (!is.null(validation)) {
              &quot;09_Validation_broad_confusion.csv&quot;)
 }</code></pre>
 <p><img src="figure/Kuppe_Symphony_Reference_FB_Mural.Rmd/validation-broad-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-validation-broad-1">
+Past versions of validation-broad-1.png
+</button>
+</p>
+<div id="fig-validation-broad-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_Symphony_Reference_FB_Mural.Rmd/validation-broad-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="mapping-metrics-of-real-heart-nuclei" class="section level2">
 <h2>6.5. Mapping metrics of real heart nuclei</h2>
@@ -2006,6 +2413,43 @@ if (!is.null(validation)) {
   save_figure(p_benchmark, &quot;11_Validation_mapping_metric_benchmark&quot;, 12, 6.5)
 }</code></pre>
 <p><img src="figure/Kuppe_Symphony_Reference_FB_Mural.Rmd/validation-benchmark-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-validation-benchmark-1">
+Past versions of validation-benchmark-1.png
+</button>
+</p>
+<div id="fig-validation-benchmark-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/f4647fb4a1b27c0bddcfa5958118fd0938b3ccca/docs/figure/Kuppe_Symphony_Reference_FB_Mural.Rmd/validation-benchmark-1.png" target="_blank">f4647fb</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 </div>
 <div id="saved-reference-and-provenance" class="section level1">
@@ -2099,7 +2543,7 @@ if (export_results) {
 show_table(data.frame(field = names(provenance), value = unlist(provenance[1, ]),
                       row.names = NULL), page_length = 20L)</code></pre>
 <div class="datatables html-widget html-fill-item" id="htmlwidget-2514ce28ae593bde0f73" style="width:100%;height:auto;"></div>
-<script type="application/json" data-for="htmlwidget-2514ce28ae593bde0f73">{"x":{"filter":"top","vertical":false,"filterHTML":"<tr>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n<\/tr>","data":[["reference","status","input_reference","input_bytes","input_modified","settings_from","n_nuclei","n_patients","harmony_theta","knn_k","validation_patient","validation_source","signature","Seurat","harmony","symphony","uwot","report_time"],["FB_mural_patient","Reused","/home/sopwag/Gabi_Project_Setup/MT_Integration/output/Kuppe_reference/RNA_reference/Kuppe_AllCellTypes_RNA_reference.rds","1895114906","2026-12-08 12:53:38.356161","/home/sopwag/Gabi_Project_Setup/MT_Integration/output/Kuppe_reference/Symphony_references/Kuppe_FB_patient_symphony_reference.rds","61797","20","2","30","P15","Held-out patient of the all-cell-type validation","7d92c30afebf2664","5.4.0","1.2.4","0.1.3","0.2.4","2026-12-08 15:33:10 CET"]],"container":"<table class=\"display\">\n  <thead>\n    <tr>\n      <th>field<\/th>\n      <th>value<\/th>\n    <\/tr>\n  <\/thead>\n<\/table>","options":{"pageLength":20,"scrollX":true,"autoWidth":true,"columnDefs":[{"name":"field","targets":0},{"name":"value","targets":1}],"order":[],"orderClasses":false,"orderCellsTop":true,"lengthMenu":[10,20,25,50,100]},"selection":{"mode":"multiple","selected":null,"target":"row","selectable":null}},"evals":[],"jsHooks":[]}</script>
+<script type="application/json" data-for="htmlwidget-2514ce28ae593bde0f73">{"x":{"filter":"top","vertical":false,"filterHTML":"<tr>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n<\/tr>","data":[["reference","status","input_reference","input_bytes","input_modified","settings_from","n_nuclei","n_patients","harmony_theta","knn_k","validation_patient","validation_source","signature","Seurat","harmony","symphony","uwot","report_time"],["FB_mural_patient","Reused","/home/sopwag/Gabi_Project_Setup/MT_Integration/output/Kuppe_reference/RNA_reference/Kuppe_AllCellTypes_RNA_reference.rds","1895114906","2026-12-08 12:53:38.356161","/home/sopwag/Gabi_Project_Setup/MT_Integration/output/Kuppe_reference/Symphony_references/Kuppe_FB_patient_symphony_reference.rds","61797","20","2","30","P15","Held-out patient of the all-cell-type validation","7d92c30afebf2664","5.4.0","1.2.4","0.1.3","0.2.4","2026-12-08 16:27:46 CET"]],"container":"<table class=\"display\">\n  <thead>\n    <tr>\n      <th>field<\/th>\n      <th>value<\/th>\n    <\/tr>\n  <\/thead>\n<\/table>","options":{"pageLength":20,"scrollX":true,"autoWidth":true,"columnDefs":[{"name":"field","targets":0},{"name":"value","targets":1}],"order":[],"orderClasses":false,"orderCellsTop":true,"lengthMenu":[10,20,25,50,100]},"selection":{"mode":"multiple","selected":null,"target":"row","selectable":null}},"evals":[],"jsHooks":[]}</script>
 </div>
 <div id="session-information" class="section level2">
 <h2>7.3. Session information</h2>
