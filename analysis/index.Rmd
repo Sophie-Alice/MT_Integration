@@ -13,17 +13,21 @@ editor_options:
 
 The Files are too big to intergate it with the rest of the project
 
+*Testing different Integration Methods*
+
 * [Integration Visualisations](Mac_Integrated_inspection.html)
 * [Integration Div. Tests](Integratin_test.html)
 * [Integration log Norm](Integration_log_norm.html)
 * [Integration last try findanchors](OneDSonly.html)
 
-* [Symphony: Kuppe_Tissue_Reference_Checkpoint1](Kuppe_Tissue_Reference_Checkpoint1.html)
-* [Symphony: Kuppe_Symphony_References ](Kuppe_Symphony_References.html)
-* [Symphony: Kuppe_Symphony_Reference_FB_Mural](Kuppe_Symphony_Reference_FB_Mural.html)
-* [Symphony: Kuppe_All_CellTypes_Mapping_Symphony](Kuppe_All_CellTypes_Mapping_Symphony.html)
-* [Symphony: Kuppe_FB_Mapping_Symphony](Kuppe_FB_Mapping_Symphony.html)
-* [Symphony: Kuppe_MY_Mapping_Symphony](Kuppe_MY_Mapping_Symphony.html)
+*Symphony Integration with Kuppe Dataser*
+
+* [Kuppe Reference QC](Kuppe_Tissue_Reference_Checkpoint1.html)
+* [Kuppe Building Reference all Celltypes](Kuppe_Symphony_References.html)
+* [Kuppe Building Reference Fibroblast subset](Kuppe_Symphony_Reference_FB_Mural.html)
+* [Kuppe Mapping MT to Reference all Celltypes](Kuppe_All_CellTypes_Mapping_Symphony.html)
+* [Kuppe Mapping MT to Reference Fibroblasts](Kuppe_FB_Mapping_Symphony.html)
+* [Kuppe Mapping MT to Reference Myeloid Cells](Kuppe_MY_Mapping_Symphony.html)
 
 
 
