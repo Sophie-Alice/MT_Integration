@@ -13,14 +13,14 @@ editor_options:
 
 The Files are too big to intergate it with the rest of the project
 
-*Testing different Integration Methods*
+**Testing different Integration Methods**
 
 * [Integration Visualisations](Mac_Integrated_inspection.html)
 * [Integration Div. Tests](Integratin_test.html)
 * [Integration log Norm](Integration_log_norm.html)
 * [Integration last try findanchors](OneDSonly.html)
 
-*Symphony Integration with Kuppe Dataser*
+**Symphony Integration with Kuppe Dataset**
 
 * [Kuppe Reference QC](Kuppe_Tissue_Reference_Checkpoint1.html)
 * [Kuppe Building Reference all Celltypes](Kuppe_Symphony_References.html)
