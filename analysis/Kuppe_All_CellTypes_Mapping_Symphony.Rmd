@@ -1,0 +1,2030 @@
+---
+title: "Mapping cardiac microtissue nuclei onto the integrated Kuppe reference"
+subtitle: "All cell types, with and without macrophages, NC versus TGF-beta1 (Symphony)"
+output:
+  workflowr::wflow_html:
+    toc: true
+    toc_depth: 3
+    toc_float:
+      collapsed: true
+      smooth_scroll: true
+    code_folding: hide
+---
+
+# 1. Aim, design and interpretation scope
+
+## 1.1. Question
+
+This report maps every retained microtissue nucleus (cardiomyocytes,
+fibroblasts and macrophages) onto the broad cell types of the human cardiac
+snRNA-seq reference of Kuppe et al. (2022). It asks which adult cardiac
+identity each microtissue population most closely resembles, and whether this
+resemblance differs between NC and TGF-beta1.
+
+Each microtissue cell type has an expected reference counterpart: CMs
+*Cardiomyocyte*, FBs *Fibroblast* and macrophages (Mac) *Myeloid*. The central
+check is concordance: what share of CM, FB and Mac nuclei lands on its
+expected counterpart, how many map elsewhere (for example FBs to pericytes or
+vascular smooth muscle cells, or macrophages to cycling cells), and how many
+remain *Uncertain*.
+
+This broad mapping is the first step of the analysis. It shows whether each
+lineage maps cleanly enough to justify the lineage reports that follow, which
+map the same nuclei onto the published fibroblast, myeloid and cardiomyocyte
+states (`Kuppe_FB_Mapping_Symphony.Rmd`, `Kuppe_MY_Mapping_Symphony.Rmd`).
+
+It asks which adult cardiac identity each microtissue population most closely resembles, and whether this resemblance changes with TGF-beta1 or with the presence of macrophages. The four libraries form a 2 × 2 design: microtissues without (CMF) or with macrophages (CMFHM), each without (NC) or with TGF-beta1.
+
+## 1.2. Reference and mapping method
+
+The reference was built in `Kuppe_Symphony_References.Rmd` from all Kuppe
+snRNA-seq nuclei: Seurat variable genes selected within patients, Seurat
+scaling and PCA (30 PCs, as in Kuppe et al.), Harmony correction across
+patients, and Symphony compression with a saved UMAP model. The primary
+reference (`AllCellTypes_patient`) is corrected for patient; a sensitivity
+reference (`AllCellTypes_patient_sample`), corrected for patient and sample,
+is used in section 9.3.
+
+Symphony differs from integration methods that merge the microtissues with
+the tissue. It freezes the Harmony-corrected reference and projects the
+microtissue nuclei into it, so differences between in-vitro and tissue nuclei
+cannot pull the reference apart, and the three microtissue cell types cannot
+distort it.
+
+Mapping uses the following established functions:
+
+| Step | Package and function |
+|:--|:--|
+| Normalize microtissue counts as the reference was | Seurat `NormalizeData` (LogNormalize, scale factor 10,000) |
+| Place nuclei into the corrected reference space and onto the reference UMAP | symphony `mapQuery` |
+| Assign a reference cell type and its confidence | symphony `knnPredict` |
+| Quantify how well nuclei are represented in the reference | symphony `calcPerCellMappingMetric`, `calcPerClusterMappingMetric` |
+
+`mapQuery` scales the microtissue expression with the reference gene means
+and standard deviations, projects it with the reference PCA loadings and
+assigns each nucleus softly to the reference Harmony clusters. It then applies
+Harmony's correction to the microtissue nuclei and places them on the
+reference UMAP with the saved model. The reference itself is never changed.
+The query is normalized exactly as the reference (`do_normalize = FALSE`
+prevents a second normalization), and its gene identifiers are matched to
+those of the reference.
+
+No query covariate is supplied (`vars = NULL`). Symphony then treats all
+microtissue nuclei as one batch: within each reference cluster, it removes the
+average offset of the microtissue nuclei from the reference nuclei. This
+offset contains technical differences between the datasets and any biological
+difference shared by all microtissue nuclei in that cluster. Because it is
+common to all four libraries, differences between the treatments are preserved.
+Using the library or treatment as covariate would instead correct each
+treatment separately and remove the treatment differences under study. The
+Symphony mapping metrics (sections 8.4 and 8.5) are calculated before this
+correction.
+
+`knnPredict` assigns the cell type that is most common among the 30 reference
+nuclei closest to the mapped nucleus in the corrected space. The share of
+these 30 neighbours carrying the winning label is the **prediction
+confidence** (steps of 1/30).
+
+## 1.3. What mapping can and cannot show
+
+A predicted identity is the broad adult cardiac cell type most common among
+the reference nuclei closest to a microtissue nucleus. Every nucleus is forced
+to choose among the labels present in the reference. Mapping therefore
+measures relative transcriptional resemblance to adult tissue identities. It
+does not establish lineage, maturity or function.
+
+This matters for the present model. The microtissues contain cardiomyocytes,
+cardiac fibroblasts and macrophages cultured in vitro, whereas the reference
+consists of adult human myocardium from control and infarcted hearts. A
+fibroblast nucleus that maps to vascular smooth muscle cells shares more of
+the projected expression structure with reference vSMCs than with reference
+fibroblasts. It is not thereby shown to be a smooth muscle cell. Proximity on
+the reference UMAP is a visual aid; UMAP distances are not quantitative
+similarity measures.
+
+Two points concern the macrophages in particular. In-vitro-derived
+macrophages may map to *Myeloid* while lying far from every reference myeloid
+population, so their label is read together with the Symphony mapping metric
+(sections 8.4 and 8.5), not on its own. The Kuppe broad labels also separate
+myeloid cells from *Cycling cells*; proliferating macrophages, and likewise
+proliferating fibroblasts, may therefore map to *Cycling cells* rather than
+to their own lineage.
+
+## 1.4. Statistical scope
+
+The snRNA-seq data contain one pooled library per treatment. Nuclei are not
+independent biological replicates, so the comparisons between the four libraries
+is descriptive. The report gives counts, percentages and percentage-point
+differences and calculates no P values, FDR or confidence intervals.
+
+Small denominators require particular care. Where a query cell type contains
+only a few dozen nuclei in one treatment, a single nucleus shifts a percentage
+by several points; the tables report this step size explicitly.
+
+## 1.5. Figures and denominators
+
+| Figure | What it shows | Denominator |
+|:--|:--|:--|
+| Labelled reference UMAP | Complete reference landscape, including pericytes, vSMCs, myeloid and cycling cells | Not applicable |
+| Reference with microtissue overlay | Reference in light grey, microtissue nuclei coloured by CM, FB and Mac | Not applicable |
+| Treatment panels | NThe four libraries on identical reference coordinates | Not applicable |
+| Mapping bar plots | Predicted reference identities within each query cell type and treatment | Nuclei of that query cell type in that treatment |
+| Lineage concordance | Share of CM, FB and Mac nuclei on Cardiomyocyte, Fibroblast and Myeloid, elsewhere or *Uncertain* | Nuclei of that query cell type in that treatment |
+| Annotation-agreement heatmap | Original query annotation versus predicted reference identity | Nuclei of that query annotation |
+| Mapping-quality plots | Prediction confidence, uncertain assignments and Symphony mapping metrics | Nuclei of that query cell type in that treatment |
+
+Sections marked **Additional** go beyond the requested figures. They are
+included because they help judge how reliable the mapping is, and each one
+states what it adds.
+
+# 2. Setup
+
+## 2.1. Packages, colours and plotting theme
+
+Packages must already be installed in the project's renv library, including
+symphony (used to build the reference). The treatment colours and the CM, FB
+and Mac colours are those used in the other project reports; nuclei annotated
+as *Other* (unknown or hypoxic core) are drawn in grey. Reference
+cardiomyocytes, fibroblasts and myeloid cells receive the corresponding
+lineage colours so that matching identities are recognisable across figures.
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE, message = FALSE, warning = TRUE, error = FALSE,
+  cache = FALSE, fig.align = "center", dpi = 150,
+  fig.width = 11, fig.height = 7, out.width = "100%"
+)
+```
+
+```{r packages-colours-theme}
+required_packages <- c(
+  "workflowr", "here", "Seurat", "SeuratObject", "Matrix", "symphony",
+  "uwot", "class", "ggplot2", "ggrepel", "scales", "knitr", "digest", "future"
+)
+missing_packages <- required_packages[
+  !vapply(required_packages, requireNamespace, logical(1), quietly = TRUE)
+]
+if (length(missing_packages)) {
+  stop("Install missing packages before knitting: ",
+       paste(missing_packages, collapse = ", "))
+}
+if (utils::packageVersion("Seurat") < "5.0.0" ||
+    utils::packageVersion("SeuratObject") < "5.0.0") {
+  stop("This report requires Seurat and SeuratObject version 5 or newer.")
+}
+suppressPackageStartupMessages({
+  library(Seurat)
+  library(SeuratObject)
+  library(ggplot2)
+})
+analysis_seed <- 123L
+set.seed(analysis_seed)
+# Sequential evaluation, as in the other project reports.
+future::plan("sequential")
+options(future.globals.maxSize = Inf)
+
+# 2 x 2 design: composition (CMF without, CMFHM with macrophages) x stimulus (NC, TGF-beta1).
+treatment_levels <- c("CMF_NC", "CMF_TGF", "CMFHM_NC", "CMFHM_TGF")
+treatment_labels <- c(CMF_NC = "CMF NC", CMF_TGF = "CMF TGF-beta1",
+                      CMFHM_NC = "CMFHM NC", CMFHM_TGF = "CMFHM TGF-beta1")
+treatment_colors <- c(CMF_NC = "#74C476", CMF_TGF = "#E7A1C8",
+                      CMFHM_NC = "#006400", CMFHM_TGF = "#AE017E")
+
+type_levels <- c("CM", "FB", "Mac", "Other")
+type_labels <- c(CM = "Cardiomyocytes", FB = "Fibroblasts", Mac = "Macrophages",
+                 Other = "Unknown / Hypoxic core")
+type_colors <- c(CM = "#8073AC", FB = "#DDAA33", Mac = "#882255", Other = "#999999")
+
+# Reference label expected for each query lineage (published Kuppe broad labels).
+expected_reference_label <- c(CM = "Cardiomyocyte", FB = "Fibroblast", Mac = "Myeloid",
+                              Other = NA)
+uncertain_label <- "Uncertain"
+uncertain_color <- "#757575"
+reference_background_color <- "grey80"
+
+# Colours are assigned by label pattern; unexpected labels receive extra colours.
+reference_color_rules <- c(
+  "^cardiomyocyte" = "#8073AC", "^fibroblast" = "#DDAA33",
+  "^endothel" = "#44AA99", "pericyte" = "#EE7733",
+  "smc|smooth" = "#CC3311", "cycling" = "#33BBEE",
+  "myeloid" = "#882255", "lymphoid" = "#332288", "^mast" = "#999933",
+  "adipocyte" = "#E8A09A", "neur" = "#117733"
+)
+reference_colors_for <- function(labels) {
+  out <- setNames(rep(NA_character_, length(labels)), labels)
+  for (pattern in names(reference_color_rules)) {
+    hit <- is.na(out) & grepl(pattern, labels, ignore.case = TRUE)
+    out[hit] <- reference_color_rules[[pattern]]
+  }
+  extra <- is.na(out) | duplicated(out)
+  if (any(extra)) out[extra] <- grDevices::hcl.colors(sum(extra), "Dark 3")
+  out
+}
+
+paper_theme <- function(base_size = 14) {
+  theme_classic(base_size = base_size, base_family = "sans") +
+    theme(
+      plot.title = element_text(face = "bold", size = base_size + 2,
+                                margin = margin(b = 6)),
+      plot.subtitle = element_text(size = base_size - 1, colour = "grey30",
+                                   margin = margin(b = 8)),
+      plot.caption = element_text(size = base_size - 3, colour = "grey40",
+                                  hjust = 0, margin = margin(t = 8)),
+      axis.title = element_text(size = base_size, colour = "grey10"),
+      axis.text = element_text(size = base_size - 1, colour = "grey15"),
+      strip.background = element_rect(fill = "grey95", colour = NA),
+      strip.text = element_text(face = "bold", size = base_size),
+      legend.title = element_text(face = "bold", size = base_size - 1),
+      legend.text = element_text(size = base_size - 2),
+      legend.key = element_blank(),
+      panel.spacing = grid::unit(1, "lines"),
+      plot.margin = margin(10, 14, 10, 10)
+    )
+}
+theme_set(paper_theme())
+
+# Rotate the labels of all discrete x-axes (e.g. library names) by 45 degrees,
+# so they do not overlap. Numeric axes are not affected.
+scale_x_discrete <- function(..., guide = ggplot2::guide_axis(angle = 45)) {
+  ggplot2::scale_x_discrete(..., guide = guide)
+}
+
+```
+
+## 2.2. Paths and analysis settings
+
+Paths are built from the project root returned by `here::here()`, as in the
+other project reports. Large outputs are written outside the workflowr
+project, to `MT_Integration/output/`, so that they are not part of the website
+repository. The references are those written by `Kuppe_Symphony_References.Rmd`
+to `MT_Integration/output/Kuppe_reference/Symphony_references/`; the results
+of this report go to `MT_Integration/output/Mapping/AllCellTypes_NC_TGF/`.
+Each reference stores the absolute path of its UMAP model file; the report
+stops if that file is missing.
+
+The uncertainty rules are explained in section 5.3. A saved mapping is reused
+on later website builds when the microtissue object, the references, the
+mapping code and the package versions are unchanged; set
+`force_remap <- TRUE` to map again regardless. Changing a threshold never
+requires remapping.
+
+```{r paths-settings}
+project_dir <- normalizePath(here::here(), mustWork = TRUE)
+if (!dir.exists(file.path(project_dir, "analysis"))) {
+  stop("Expected the workflowr project root containing analysis/. ",
+       "here::here() returned: ", project_dir)
+}
+# Large outputs live outside the workflowr project, so they are not pushed to GitHub:
+# /home/sopwag/Gabi_Project_Setup/MT_Integration/output
+output_root <- file.path(dirname(project_dir), "output")
+dir.create(output_root, recursive = TRUE, showWarnings = FALSE)
+output_root <- normalizePath(output_root, mustWork = TRUE)
+
+# Annotated microtissue object (CM, FB, macrophages).
+query_rds <- "/shares/rheumatologie.usz/Sophie/Gabi_Projects/Data_Sets_Heart/Post_Annotation.rds"
+
+# Symphony references from Kuppe_Symphony_References.Rmd.
+reference_dir <- file.path(output_root, "Kuppe_reference", "Symphony_references")
+reference_rds <- c(
+  primary = file.path(reference_dir, "Kuppe_AllCellTypes_patient_symphony_reference.rds"),
+  sensitivity = file.path(reference_dir,
+                          "Kuppe_AllCellTypes_patient_sample_symphony_reference.rds")
+)
+if (!file.exists(query_rds)) stop("Microtissue object not found: ", query_rds)
+missing_references <- reference_rds[!file.exists(reference_rds)]
+if (length(missing_references)) {
+  stop("Symphony reference not found: ", paste(missing_references, collapse = "; "),
+       ". Knit Kuppe_Symphony_References.Rmd first, or edit reference_dir.")
+}
+query_rds <- normalizePath(query_rds, mustWork = TRUE)
+reference_rds <- vapply(reference_rds, normalizePath, character(1), mustWork = TRUE)
+
+# Uncertainty rules (section 5.3).
+uncertain_threshold <- 0.50   # Primary rule: below this, the nucleus is "Uncertain".
+strict_threshold <- 0.75      # Sensitivity rule.
+knn_k <- 30L                  # Reference neighbours voting per nucleus.
+
+force_remap <- FALSE
+rasterise_dense_points <- TRUE  # Rasterise UMAP points inside PDFs if ggrastr exists.
+export_results <- TRUE          # FALSE: display only; the compact results are still saved.
+
+stopifnot(uncertain_threshold > 0, strict_threshold > uncertain_threshold,
+          strict_threshold < 1, knn_k >= 1L)
+
+output_dir <- file.path(output_root, "Mapping", "AllCellTypes_NC_TGF")
+output_dirs <- c(
+  figures = file.path(output_dir, "figures"),
+  tables = file.path(output_dir, "tables"),
+  objects = file.path(output_dir, "objects"),
+  provenance = file.path(output_dir, "provenance")
+)
+needed_dirs <- if (export_results) output_dirs else output_dirs["objects"]
+for (directory in needed_dirs) {
+  dir.create(directory, recursive = TRUE, showWarnings = FALSE)
+  if (!dir.exists(directory) || file.access(directory, 2) != 0L) {
+    stop("Output directory is not writable: ", directory)
+  }
+}
+mapping_cache_file <- file.path(output_dirs[["objects"]],
+                                "Kuppe_Symphony_AllCellTypes_mapping_cache.rds")
+results_file <- file.path(output_dirs[["objects"]],
+                          "Kuppe_Symphony_AllCellTypes_query_mapping_results.rds")
+cat("Project root:", project_dir, "\nOutput root:", output_root,
+    "\nQuery:", query_rds,
+    "\nPrimary reference:", reference_rds[["primary"]],
+    "\nSensitivity reference:", reference_rds[["sensitivity"]],
+    "\nOutputs:", output_dir, "\n")
+```
+
+
+## 2.3. Display and export helpers
+
+Tables are shown as searchable tables when the DT package is available and as
+plain tables otherwise. Figures are written as 300-dpi PNGs and as PDFs. UMAPs
+contain hundreds of thousands of points; in their PDFs only the point layers
+are rasterised (via ggrastr), while text and axes remain vector graphics. If
+ggrastr is not installed, these UMAPs are exported as PNG only.
+
+```{r helpers}
+use_raster <- rasterise_dense_points && requireNamespace("ggrastr", quietly = TRUE)
+dense_points <- function(...) {
+  layer <- ggplot2::geom_point(...)
+  if (use_raster) ggrastr::rasterise(layer, dpi = 300) else layer
+}
+fmt_n <- function(x) scales::comma(as.numeric(x), accuracy = 1)
+fmt_pct <- function(x, digits = 1) {
+  out <- paste0(formatC(x, format = "f", digits = digits), "%")
+  out[!is.na(x) & x > 0 & x < 10^(-digits)] <- paste0("<", 10^(-digits), "%")
+  out[is.na(x)] <- ""
+  out
+}
+# Dark text on light fills and white text on dark fills.
+text_colour_for <- function(hex) {
+  rgb <- grDevices::col2rgb(hex) / 255
+  luminance <- 0.2126 * rgb[1, ] + 0.7152 * rgb[2, ] + 0.0722 * rgb[3, ]
+  ifelse(luminance < 0.5, "white", "grey10")
+}
+show_table <- function(x, page_length = 10L) {
+  x <- as.data.frame(x)
+  if (!nrow(x)) return(knitr::asis_output("No entries.\n\n"))
+  if (knitr::is_html_output() && requireNamespace("DT", quietly = TRUE)) {
+    DT::datatable(
+      x, rownames = FALSE, filter = "top", escape = TRUE,
+      options = list(pageLength = page_length, scrollX = TRUE, autoWidth = TRUE)
+    )
+  } else {
+    knitr::kable(utils::head(x, 60L), row.names = FALSE, digits = 2)
+  }
+}
+save_table <- function(x, filename) {
+  if (export_results) {
+    utils::write.csv(x, file.path(output_dirs[["tables"]], filename),
+                     row.names = FALSE, na = "", fileEncoding = "UTF-8")
+  }
+  invisible(x)
+}
+save_figure <- function(plot, stem, width, height, pdf = TRUE) {
+  if (export_results) {
+    ggplot2::ggsave(file.path(output_dirs[["figures"]], paste0(stem, ".png")),
+                    plot, width = width, height = height, units = "in",
+                    dpi = 300, bg = "white", limitsize = FALSE)
+    if (pdf) {
+      ggplot2::ggsave(file.path(output_dirs[["figures"]], paste0(stem, ".pdf")),
+                      plot, width = width, height = height, units = "in",
+                      device = grDevices::pdf, useDingbats = FALSE,
+                      bg = "white", limitsize = FALSE)
+    }
+  }
+  invisible(plot)
+}
+# Label each group at its member closest to the group median.
+label_positions <- function(d, group, x = "UMAP_1", y = "UMAP_2") {
+  pieces <- lapply(split(d, d[[group]], drop = TRUE), function(z) {
+    i <- which.min((z[[x]] - stats::median(z[[x]]))^2 +
+                     (z[[y]] - stats::median(z[[y]]))^2)
+    data.frame(label = as.character(z[[group]][1]),
+               UMAP_1 = z[[x]][i], UMAP_2 = z[[y]][i])
+  })
+  do.call(rbind, pieces)
+}
+cat("Rasterised PDF points:", use_raster, "\n")
+```
+
+## 2.4. Reference checks and mapping function
+
+The mapping function calls the Symphony functions of section 1.2 in a fixed
+order. Its code is part of the signature that decides whether a saved mapping
+may be reused.
+
+```{r mapping-functions}
+# Check that a saved Symphony reference contains everything mapQuery needs.
+validate_symphony_reference <- function(reference, name) {
+  needed <- c("meta_data", "vargenes", "loadings", "R", "Z_orig", "Z_corr",
+              "centroids", "cache", "umap", "save_uwot_path", "build_info")
+  missing <- setdiff(needed, names(reference))
+  if (length(missing)) stop(name, " reference lacks: ", paste(missing, collapse = ", "))
+  if (!all(c("symbol", "mean", "stddev") %in% names(reference$vargenes))) {
+    stop(name, " reference has incomplete gene statistics.")
+  }
+  if (!file.exists(reference$save_uwot_path)) {
+    stop(name, " reference UMAP model not found at ", reference$save_uwot_path,
+         ". Rebuild the reference if the MT_Integration/output folder was moved.")
+  }
+  if (!grepl("LogNormalize", reference$build_info$normalization)) {
+    stop(name, " reference was not built from log-normalized expression.")
+  }
+  labels <- as.character(reference$meta_data$celltype)
+  if (anyNA(labels) || !all(stats::na.omit(expected_reference_label) %in% labels)) {
+    stop(name, " reference lacks the expected broad labels.")
+  }
+  if (uncertain_label %in% labels) stop("A reference label equals the Uncertain category.")
+  invisible(TRUE)
+}
+
+# Symphony mapping, kNN label transfer and mapping metrics for one reference.
+map_with_symphony <- function(expression, metadata, reference) {
+  query <- symphony::mapQuery(
+    exp_query = expression, metadata_query = metadata, ref_obj = reference,
+    vars = NULL, verbose = FALSE, do_normalize = FALSE, do_umap = TRUE
+  )
+  query <- symphony::knnPredict(
+    query, reference, train_labels = factor(reference$meta_data$celltype),
+    k = knn_k, save_as = "predicted_celltype", confidence = TRUE, seed = analysis_seed
+  )
+  if (!identical(rownames(query$meta_data), rownames(metadata))) {
+    stop("Symphony changed the nucleus order.")
+  }
+  per_cell <- symphony::calcPerCellMappingMetric(reference, query)
+  per_cluster <- suppressMessages(symphony::calcPerClusterMappingMetric(
+    reference, query, query_cluster_labels = metadata$cluster_res0.2
+  ))
+  list(
+    nucleus_id = rownames(metadata),
+    predicted = as.character(query$meta_data$predicted_celltype),
+    confidence = as.numeric(query$meta_data$predicted_celltype_prob),
+    umap = query$umap[, 1:2, drop = FALSE],
+    corrected_embedding = query$Z,
+    mapping_metric = as.numeric(per_cell),
+    cluster_metric = per_cluster
+  )
+}
+```
+
+# 3. Load and validate the inputs
+
+## 3.1. Microtissue nuclei and existing annotations
+
+All nuclei in the annotated whole object (`Post_Annotation.rds`) are used.
+The object already reflects the existing QC; no nucleus is removed and no
+annotation is changed. Its metadata are mapped onto the fields this report
+uses: the library (`orig.ident`) is both sample and treatment, the annotated
+`cell_type` serves as cluster and cell-state label, and each `cell_type` is
+assigned to one broad query type (CM, FB, Mac or Other). There is no
+QC-flagged cluster in this object, so the QC flag is `FALSE` for every
+nucleus.
+
+```{r load-query}
+query_full <- readRDS(query_rds)
+if (!inherits(query_full, "Seurat")) stop("The microtissue input is not a Seurat object.")
+
+# ---- Adapt this project's metadata to the template ----
+md <- query_full[[]]
+query_full$sample <- as.character(md$orig.ident)
+query_full$treatment <- as.character(md$orig.ident)          # one library = one condition
+query_full$cluster_res0.2 <- as.character(md$cell_type)
+query_full$cellstate_res0.2 <- as.character(md$cell_type)
+broad <- rep(NA_character_, ncol(query_full))
+broad[grepl("cardiomyocyte", md$cell_type, ignore.case = TRUE)] <- "CM"
+broad[grepl("fibroblast", md$cell_type, ignore.case = TRUE)] <- "FB"
+broad[grepl("macrophage|monocyte|myeloid", md$cell_type, ignore.case = TRUE)] <- "Mac"
+broad[md$cell_type %in% c("Unknown?", "Hypoxic Core?")] <- "Other"
+if (anyNA(broad)) stop("cell_type values without a broad code: ",
+                       paste(unique(md$cell_type[is.na(broad)]), collapse = ", "))
+query_full$celltype_final <- broad
+query_full$qc_flag_cluster5 <- FALSE                          # no flagged cluster here
+# Keep the fixed NC / TGF-beta1 order and colours of section 2.1 when the library
+# names match them; otherwise use the observed libraries with automatic colours.
+observed_treatments <- unique(query_full$treatment)
+if (all(observed_treatments %in% names(treatment_colors))) {
+  treatment_levels <- intersect(names(treatment_colors), observed_treatments)
+  treatment_labels <- treatment_labels[treatment_levels]
+  treatment_colors <- treatment_colors[treatment_levels]
+} else {
+  treatment_levels <- sort(observed_treatments)
+  treatment_labels <- setNames(gsub("_", " ", treatment_levels), treatment_levels)
+  treatment_colors <- setNames(grDevices::hcl.colors(length(treatment_levels), "Dark 3"),
+                               treatment_levels)
+}
+rm(md, broad)
+# ------------------------------------------------------
+
+query_ids <- colnames(query_full)
+if (anyNA(query_ids) || anyDuplicated(query_ids)) stop("Nucleus IDs must be unique.")
+if (!"RNA" %in% Assays(query_full)) stop("The microtissue object has no RNA assay.")
+
+required_fields <- c("sample", "treatment", "cluster_res0.2", "celltype_final",
+                     "cellstate_res0.2", "qc_flag_cluster5")
+query_md_full <- query_full[[]]
+missing_fields <- setdiff(required_fields, names(query_md_full))
+if (length(missing_fields)) stop("Missing metadata: ", paste(missing_fields, collapse = ", "))
+for (field in setdiff(required_fields, "qc_flag_cluster5")) {
+  values <- as.character(query_md_full[[field]])
+  if (anyNA(values) || any(!nzchar(trimws(values)))) stop("Missing or blank values in ", field)
+}
+if (!is.logical(query_md_full$qc_flag_cluster5) || anyNA(query_md_full$qc_flag_cluster5)) {
+  stop("qc_flag_cluster5 must be a complete logical flag.")
+}
+if ("include_primary_abundance" %in% names(query_md_full) &&
+    !all(query_md_full$include_primary_abundance %in% TRUE)) {
+  stop("Some nuclei are not marked for the primary analysis.")
+}
+if (!all(query_md_full$celltype_final %in% type_levels)) {
+  stop("celltype_final must be one of: ", paste(type_levels, collapse = ", "))
+}
+if (!all(query_md_full$treatment %in% treatment_levels)) {
+  stop("Unexpected treatment values: ",
+       paste(setdiff(unique(query_md_full$treatment), treatment_levels), collapse = ", "))
+}
+
+query_md <- data.frame(
+  nucleus_id = query_ids,
+  sample = as.character(query_md_full$sample),
+  treatment = factor(as.character(query_md_full$treatment), levels = treatment_levels),
+  cluster_res0.2 = as.character(query_md_full$cluster_res0.2),
+  cellstate_res0.2 = as.character(query_md_full$cellstate_res0.2),
+  celltype_final = factor(as.character(query_md_full$celltype_final), levels = type_levels),
+  qc_flag_cluster5 = query_md_full$qc_flag_cluster5,
+  stringsAsFactors = FALSE
+)
+rm(query_md_full)
+
+# Each cluster must have one state name and one broad cell type.
+state_lookup <- unique(query_md[, c("cluster_res0.2", "cellstate_res0.2", "celltype_final")])
+if (anyDuplicated(state_lookup$cluster_res0.2) || anyDuplicated(state_lookup$cellstate_res0.2)) {
+  stop("Each cluster must have exactly one state name and broad cell type.")
+}
+cluster_number <- suppressWarnings(as.numeric(state_lookup$cluster_res0.2))
+state_lookup <- state_lookup[order(cluster_number, state_lookup$cluster_res0.2), , drop = FALSE]
+state_lookup$qc_flagged <- vapply(state_lookup$cluster_res0.2, function(cl) {
+  any(query_md$qc_flag_cluster5[query_md$cluster_res0.2 == cl])
+}, logical(1))
+state_lookup$n_nuclei <- as.integer(table(
+  factor(query_md$cluster_res0.2, levels = state_lookup$cluster_res0.2)
+))
+state_lookup$state_label <- paste0(
+  state_lookup$cluster_res0.2, "  ", state_lookup$cellstate_res0.2,
+  ifelse(state_lookup$qc_flagged, " (QC-flagged)", "")
+)
+rownames(state_lookup) <- NULL
+
+# Existing microtissue UMAP, used only in the additional plot of section 6.4.
+query_umap <- NULL
+if ("umap" %in% Reductions(query_full)) {
+  coordinates <- Embeddings(query_full, "umap")
+  if (setequal(rownames(coordinates), query_ids) && ncol(coordinates) >= 2L) {
+    query_umap <- data.frame(nucleus_id = query_ids,
+                             UMAP_1 = coordinates[query_ids, 1],
+                             UMAP_2 = coordinates[query_ids, 2])
+  }
+  rm(coordinates)
+}
+
+show_table(state_lookup[, c("cluster_res0.2", "cellstate_res0.2", "celltype_final",
+                            "qc_flagged", "n_nuclei")])
+save_table(state_lookup, "00_Query_cluster_annotation_lookup.csv")
+```
+
+## 3.2. Measured samples
+
+One library is one measured sample. The treatment summaries in this report
+assume exactly one pooled library per treatment (NC and TGF-beta1).
+
+
+```{r verify-samples}
+sample_info <- unique(query_md[, c("sample", "treatment")])
+if (anyDuplicated(sample_info$sample)) stop("A sample maps to more than one treatment.")
+replication <- table(factor(sample_info$treatment, levels = treatment_levels))
+if (any(replication != 1L)) {
+  stop("Expected exactly one measured sample per treatment. ",
+       "Replicated libraries need sample-aware summaries rather than pooling.")
+}
+sample_info <- sample_info[match(treatment_levels, sample_info$treatment), , drop = FALSE]
+type_counts <- as.data.frame.matrix(table(
+  factor(query_md$treatment, levels = treatment_levels),
+  factor(query_md$celltype_final, levels = type_levels)
+))
+sample_info <- data.frame(sample_info, type_counts[as.character(sample_info$treatment), ],
+                          n_nuclei = as.integer(rowSums(type_counts)), row.names = NULL)
+show_table(sample_info)
+save_table(sample_info, "00_Measured_samples_and_query_counts.csv")
+```
+
+## 3.3. Symphony references
+
+Both references are loaded and checked. The primary reference provides the
+cell-type labels and the UMAP shown throughout; the sensitivity reference is
+used only in section 9.3.
+
+```{r load-references}
+references <- lapply(reference_rds, readRDS)
+for (name in names(references)) validate_symphony_reference(references[[name]], name)
+primary_reference <- references[["primary"]]
+reference_background <- data.frame(
+  UMAP_1 = primary_reference$umap$embedding[, 1],
+  UMAP_2 = primary_reference$umap$embedding[, 2],
+  celltype = as.character(primary_reference$meta_data$celltype),
+  donor = as.character(primary_reference$meta_data$patient),
+  row.names = NULL, stringsAsFactors = FALSE
+)
+reference_summary <- do.call(rbind, lapply(names(references), function(name) {
+  ref <- references[[name]]
+  data.frame(
+    reference = name,
+    file = basename(reference_rds[[name]]),
+    covariates = paste(ref$build_info$covariates, collapse = " + "),
+    harmony_theta = if (is.null(ref$build_info$harmony_theta)) NA_real_ else
+      ref$build_info$harmony_theta,
+    n_nuclei = ncol(ref$Z_corr), n_donors = length(unique(ref$meta_data$patient)),
+    n_genes = nrow(ref$vargenes), n_pcs = nrow(ref$Z_corr),
+    built = as.character(ref$build_info$created),
+    stringsAsFactors = FALSE
+  )
+}))
+reference_summary_primary <- reference_summary[reference_summary$reference == "primary", ]
+reference_file_info <- file.info(c(reference_rds,
+                                   vapply(references, `[[`, character(1), "save_uwot_path")))
+show_table(reference_summary)
+```
+
+# 4. The Kuppe reference landscape
+
+## 4.1. Broad cell types in the reference
+
+The reference uses the published broad annotation. Patient support is shown
+because patients, not nuclei, provide biological replication in the
+reference. Fine state labels are not transferred in this report; they belong
+to the lineage-specific mapping reports.
+
+```{r reference-composition}
+reference_labels_observed <- unique(reference_background$celltype)
+lineage_first <- unname(expected_reference_label[!is.na(expected_reference_label)])
+mural <- sort(grep("pericyte|smc|smooth", reference_labels_observed,
+                   ignore.case = TRUE, value = TRUE))
+reference_label_levels <- c(
+  lineage_first, setdiff(mural, lineage_first),
+  sort(setdiff(reference_labels_observed, c(lineage_first, mural)))
+)
+identity_levels <- c(reference_label_levels, uncertain_label)
+identity_colors <- c(reference_colors_for(reference_label_levels),
+                     setNames(uncertain_color, uncertain_label))
+
+reference_composition <- data.frame(
+  celltype = reference_label_levels,
+  n_nuclei = as.integer(table(factor(reference_background$celltype,
+                                     levels = reference_label_levels)))
+)
+reference_composition$percent <- 100 * reference_composition$n_nuclei /
+  sum(reference_composition$n_nuclei)
+reference_composition$n_patients <- vapply(reference_label_levels, function(lbl) {
+  donors <- reference_background$donor[reference_background$celltype == lbl]
+  length(unique(stats::na.omit(donors)))
+}, integer(1))
+show_table(reference_composition, page_length = 15L)
+save_table(reference_composition, "01_Reference_broad_celltype_composition.csv")
+```
+
+## 4.2. Labelled reference UMAP
+
+Every reference nucleus is drawn in random order. Labels sit on the member of
+each cell type nearest to its median position. This UMAP was fitted on the
+patient-corrected embedding of the complete reference and is the embedding
+onto which the microtissues are projected.
+
+```{r reference-umap, fig.width=11, fig.height=8.5}
+set.seed(analysis_seed)
+reference_plot <- reference_background[sample.int(nrow(reference_background)), , drop = FALSE]
+reference_plot$celltype <- factor(reference_plot$celltype, levels = reference_label_levels)
+reference_centres <- label_positions(reference_background, "celltype")
+reference_legend <- setNames(
+  paste0(reference_label_levels, " (n = ", fmt_n(reference_composition$n_nuclei), ")"),
+  reference_label_levels
+)
+
+p_reference <- ggplot(reference_plot, aes(UMAP_1, UMAP_2, colour = celltype)) +
+  dense_points(size = 0.15, alpha = 0.6, shape = 16, stroke = 0) +
+  ggrepel::geom_label_repel(
+    data = reference_centres, aes(UMAP_1, UMAP_2, label = label),
+    inherit.aes = FALSE, size = 4.6, fontface = "bold", colour = "grey10",
+    fill = scales::alpha("white", 0.85), label.size = 0.25,
+    box.padding = 0.6, min.segment.length = 0, segment.colour = "grey30",
+    max.overlaps = Inf, seed = analysis_seed
+  ) +
+  scale_colour_manual(values = identity_colors[reference_label_levels],
+                      breaks = reference_label_levels, labels = reference_legend,
+                      drop = FALSE) +
+  guides(colour = guide_legend(override.aes = list(size = 4, alpha = 1), ncol = 1)) +
+  coord_equal() +
+  labs(
+    title = "Kuppe human heart reference",
+    subtitle = "Published broad cell types; Harmony correction across patients",
+    x = "Reference UMAP 1", y = "Reference UMAP 2", colour = "Reference cell type",
+    caption = paste0(fmt_n(nrow(reference_background)), " nuclei from ",
+                     reference_summary_primary$n_donors, " patients. Kuppe et al., Nature 2022.")
+  )
+print(p_reference)
+save_figure(p_reference, "01_Reference_UMAP_labelled", 11, 8.5, pdf = use_raster)
+```
+
+# 5. Map the microtissue nuclei
+
+## 5.1. Normalize as the reference and check shared genes
+
+The joined raw RNA counts of the microtissue object are log-normalized with
+Seurat `NormalizeData` (LogNormalize, scale factor 10,000), exactly as the
+reference was. This is required because `mapQuery` scales the query with the
+reference gene means and standard deviations. The normalization is applied to
+the object in memory only; the saved file is not changed.
+
+The Kuppe references use Ensembl gene IDs, whereas the microtissue object uses
+gene symbols; the query genes are therefore renamed to Ensembl IDs with the
+feature table of the Kuppe H5AD, saved by
+`Kuppe_Tissue_Reference_Checkpoint1.Rmd`. Symphony uses the reference variable
+genes. Genes absent from the microtissue data are set to the reference mean (a
+scaled value of zero). A low overlap would indicate incompatible gene
+identifiers, so the report stops below 50% and warns below 90%.
+
+```{r normalize-query}
+query_md5 <- unname(tools::md5sum(query_rds))
+mapping_signature <- digest::digest(list(
+  query = list(path = query_rds, md5 = query_md5, nuclei = query_ids),
+  references = lapply(names(reference_rds), function(name) list(
+    file = reference_rds[[name]],
+    bytes = reference_file_info[reference_rds[[name]], "size"],
+    mtime = as.numeric(reference_file_info[reference_rds[[name]], "mtime"]),
+    signature = references[[name]]$build_info$signature
+  )),
+  settings = list(knn_k = knn_k, seed = analysis_seed,
+                  normalization = "LogNormalize", scale_factor = 10000),
+  code = deparse(body(map_with_symphony)),
+  versions = vapply(c("Seurat", "SeuratObject", "symphony", "uwot", "class"),
+                    function(p) as.character(utils::packageVersion(p)), character(1))
+), algo = "xxhash64")
+
+reuse_mapping <- FALSE
+if (!force_remap && file.exists(mapping_cache_file)) {
+  cached <- tryCatch(readRDS(mapping_cache_file), error = function(e) NULL)
+  if (!is.null(cached) && identical(cached$signature, mapping_signature)) {
+    mapping_raw <- cached
+    reuse_mapping <- TRUE
+  }
+  rm(cached)
+}
+
+if (!reuse_mapping) {
+  if (inherits(query_full[["RNA"]], "Assay5")) {
+    query_full <- JoinLayers(query_full, assay = "RNA")
+  }
+  if (!"counts" %in% Layers(query_full[["RNA"]])) stop("The RNA assay has no counts layer.")
+  query_full <- NormalizeData(query_full, assay = "RNA", normalization.method = "LogNormalize",
+                              scale.factor = 10000, verbose = FALSE)
+  query_expression <- LayerData(query_full, assay = "RNA", layer = "data")[, query_ids,
+                                                                           drop = FALSE]
+
+  # The Kuppe references use Ensembl IDs (CELLxGENE H5AD); this object uses symbols.
+  # Rename query genes to Ensembl IDs with the H5AD's own ID-to-symbol table.
+  if (mean(grepl("^ENSG", references[["primary"]]$vargenes$symbol)) > 0.5) {
+    audit_rds <- file.path(output_root, "Kuppe_reference", "Checkpoint1", "objects",
+                           "Kuppe_checkpoint1_audit.rds")
+    if (!file.exists(audit_rds)) {
+      stop("Checkpoint 1 audit not found: ", audit_rds,
+           ". Knit Kuppe_Tissue_Reference_Checkpoint1.Rmd first.")
+    }
+    audit <- readRDS(audit_rds)
+    fv <- audit$feature_metadata$raw_var
+    if (is.null(fv$data$feature_name)) fv <- audit$feature_metadata$var
+    gene_table <- data.frame(id = as.character(fv$ids),
+                             symbol = gsub("_", "-", as.character(fv$data$feature_name)),
+                             stringsAsFactors = FALSE)
+    rm(audit, fv)
+    hit <- match(rownames(query_expression), gene_table$symbol)
+    keep <- !is.na(hit) & !duplicated(gene_table$id[hit])
+    query_expression <- query_expression[keep, , drop = FALSE]
+    rownames(query_expression) <- gene_table$id[hit[keep]]
+    cat("Query genes renamed to Ensembl IDs:", sum(keep), "of", length(hit), "\n")
+    rm(gene_table, hit, keep)
+  }
+
+  gene_overlap <- do.call(rbind, lapply(names(references), function(name) {
+    genes <- references[[name]]$vargenes$symbol
+    data.frame(reference = name, reference_genes = length(genes),
+               present_in_query = sum(genes %in% rownames(query_expression)),
+               percent_present = 100 * mean(genes %in% rownames(query_expression)),
+               absent_examples = paste(utils::head(setdiff(genes, rownames(query_expression)),
+                                                   10L), collapse = ", "),
+               stringsAsFactors = FALSE)
+  }))
+  if (any(gene_overlap$percent_present < 50)) {
+    stop("Fewer than 50% of the reference genes exist in the microtissue data. ",
+         "Check that both use the same gene identifiers.")
+  }
+  if (any(gene_overlap$percent_present < 90)) {
+    warning("Fewer than 90% of the reference genes exist in the microtissue data.")
+  }
+} else {
+  gene_overlap <- mapping_raw$gene_overlap
+}
+rm(query_full)
+invisible(gc())
+show_table(gene_overlap)
+save_table(gene_overlap, "02_Reference_gene_overlap.csv")
+```
+
+## 5.2. Map with Symphony
+
+Both references are mapped with the same normalized expression. The raw
+output is saved immediately, so a later plotting error does not require
+mapping again.
+
+```{r run-mapping}
+if (!reuse_mapping) {
+  query_metadata <- data.frame(query_md, row.names = query_md$nucleus_id,
+                               stringsAsFactors = FALSE)
+  mapping_start <- Sys.time()
+  mapped <- lapply(references, function(ref) {
+    map_with_symphony(query_expression, query_metadata, ref)
+  })
+  mapping_raw <- list(
+    signature = mapping_signature, created = Sys.time(),
+    runtime_minutes = as.numeric(difftime(Sys.time(), mapping_start, units = "mins")),
+    query_rds = query_rds, query_md5 = query_md5, reference_rds = reference_rds,
+    knn_k = knn_k, gene_overlap = gene_overlap, mapped = mapped
+  )
+  temporary <- tempfile(pattern = ".mapping_cache_", tmpdir = output_dirs[["objects"]],
+                        fileext = ".rds")
+  saveRDS(mapping_raw, temporary, compress = "gzip")
+  if (!file.rename(temporary, mapping_cache_file)) {
+    unlink(temporary)
+    stop("Could not save the mapping cache: ", mapping_cache_file)
+  }
+  rm(query_expression, mapped)
+  invisible(gc())
+}
+for (name in names(mapping_raw$mapped)) {
+  if (!identical(mapping_raw$mapped[[name]]$nucleus_id, query_ids)) {
+    stop("Mapped and query nuclei differ for the ", name, " reference.")
+  }
+}
+show_table(data.frame(
+  status = if (reuse_mapping) "Reused saved mapping" else "Mapped in this run",
+  mapping_created = as.character(mapping_raw$created),
+  runtime_minutes = round(mapping_raw$runtime_minutes, 1),
+  query_nuclei = length(query_ids), knn_k = mapping_raw$knn_k
+))
+```
+
+## 5.3. Prediction confidence and uncertain assignments
+
+The prediction confidence is the share of the 30 nearest reference nuclei
+that carry the predicted cell type. It is a local vote, not a calibrated
+probability.
+
+**Primary rule:** a nucleus whose confidence is below 0.50, that is fewer than
+15 of 30 neighbours agree, is assigned to an explicit *Uncertain* category.
+**Sensitivity rule:** the same at 0.75 (fewer than 23 of 30). Both thresholds
+are conventions rather than calibrated cut-offs, which is why section 8.3
+shows the uncertain fraction across all thresholds. Uncertain nuclei keep
+their predicted label in the saved results.
+
+```{r extract-mapping}
+primary_mapping <- mapping_raw$mapped[["primary"]]
+sensitivity_mapping <- mapping_raw$mapped[["sensitivity"]]
+
+mapping_results <- data.frame(
+  query_md,
+  predicted_reference_celltype = primary_mapping$predicted,
+  prediction_confidence = primary_mapping$confidence,
+  stringsAsFactors = FALSE
+)
+mapping_results$uncertain <- mapping_results$prediction_confidence < uncertain_threshold
+mapping_results$uncertain_strict <- mapping_results$prediction_confidence < strict_threshold
+mapping_results$mapped_identity <- factor(
+  ifelse(mapping_results$uncertain, uncertain_label,
+         mapping_results$predicted_reference_celltype),
+  levels = identity_levels
+)
+mapping_results$mapped_identity_strict <- factor(
+  ifelse(mapping_results$uncertain_strict, uncertain_label,
+         mapping_results$predicted_reference_celltype),
+  levels = identity_levels
+)
+mapping_results$expected_reference_celltype <-
+  unname(expected_reference_label[as.character(mapping_results$celltype_final)])
+mapping_results$concordant <- as.character(mapping_results$mapped_identity) ==
+  mapping_results$expected_reference_celltype
+mapping_results$mapping_metric <- primary_mapping$mapping_metric
+mapping_results$refUMAP_1 <- primary_mapping$umap[, 1]
+mapping_results$refUMAP_2 <- primary_mapping$umap[, 2]
+mapping_results$sensitivity_predicted_celltype <- sensitivity_mapping$predicted
+mapping_results$sensitivity_prediction_confidence <- sensitivity_mapping$confidence
+mapping_results$sensitivity_mapped_identity <- factor(
+  ifelse(sensitivity_mapping$confidence < uncertain_threshold, uncertain_label,
+         sensitivity_mapping$predicted),
+  levels = identity_levels
+)
+stopifnot(!anyNA(mapping_results$mapped_identity),
+          !anyNA(mapping_results$sensitivity_mapped_identity),
+          all(is.finite(mapping_results$refUMAP_1)),
+          all(mapping_results$prediction_confidence > 0 &
+                mapping_results$prediction_confidence <= 1))
+
+overview <- do.call(rbind, lapply(split(mapping_results,
+    list(mapping_results$treatment, mapping_results$celltype_final), drop = TRUE),
+  function(z) data.frame(
+    treatment = as.character(z$treatment[1]),
+    query_celltype = as.character(z$celltype_final[1]),
+    n_nuclei = nrow(z),
+    median_prediction_confidence = stats::median(z$prediction_confidence),
+    percent_uncertain = 100 * mean(z$uncertain),
+    percent_uncertain_strict = 100 * mean(z$uncertain_strict)
+  )))
+overview <- overview[order(match(overview$query_celltype, type_levels),
+                           match(overview$treatment, treatment_levels)), ]
+rownames(overview) <- NULL
+show_table(overview)
+```
+
+# 6. Microtissue nuclei in the reference space
+
+## 6.1. Reference with microtissue overlay
+
+Reference nuclei are drawn in light grey and microtissue nuclei on top,
+coloured by their existing annotation. Nuclei are drawn in the order CM, FB,
+Mac and Other, so that the smaller populations remain visible. Grey labels
+mark the reference cell types.
+
+```{r overlay-umap, fig.width=11, fig.height=8.5}
+set.seed(analysis_seed)
+overlay <- mapping_results[sample.int(nrow(mapping_results)), , drop = FALSE]
+overlay <- overlay[order(match(as.character(overlay$celltype_final), type_levels)), , drop = FALSE]
+type_n <- table(factor(mapping_results$celltype_final, levels = type_levels))
+type_legend <- setNames(paste0(type_labels, " (n = ", fmt_n(type_n), ")"), type_levels)
+# Grey reference labels with a white halo, so they stay legible over points.
+reference_text_layer <- function(size = 3.8) {
+  ggrepel::geom_text_repel(
+    data = reference_centres, aes(UMAP_1, UMAP_2, label = label),
+    inherit.aes = FALSE, colour = "grey25", size = size, fontface = "italic",
+    bg.colour = "white", bg.r = 0.15,
+    min.segment.length = 0, segment.colour = "grey50", box.padding = 0.6,
+    max.overlaps = Inf, seed = analysis_seed
+  )
+}
+
+p_overlay <- ggplot() +
+  dense_points(data = reference_background, mapping = aes(UMAP_1, UMAP_2),
+               colour = reference_background_color, size = 0.15, alpha = 0.6,
+               shape = 16, stroke = 0) +
+  dense_points(data = overlay,
+               mapping = aes(refUMAP_1, refUMAP_2, colour = celltype_final),
+               size = 0.7, alpha = 0.85, shape = 16, stroke = 0) +
+  reference_text_layer() +
+  scale_colour_manual(values = type_colors, breaks = type_levels,
+                      labels = type_legend, drop = FALSE) +
+  guides(colour = guide_legend(override.aes = list(size = 4, alpha = 1))) +
+  coord_equal() +
+  labs(
+    title = "Microtissue nuclei projected onto the Kuppe reference",
+    subtitle = "Reference nuclei in grey; microtissue nuclei coloured by existing annotation",
+    x = "Reference UMAP 1", y = "Reference UMAP 2", colour = "Microtissue cell type",
+    caption = "Positions come from the fixed reference UMAP model; the reference is not re-embedded."
+  )
+print(p_overlay)
+save_figure(p_overlay, "02_Reference_UMAP_microtissue_overlay", 11, 8.5, pdf = use_raster)
+```
+
+## 6.2. The four libraries on identical coordinates
+
+Each panel shows one library over the same grey reference. Coordinates and
+axes are identical, so differences in where nuclei land can be compared
+directly. Point density also reflects the number of nuclei recovered per
+library.
+
+```{r treatment-panels, fig.width=12, fig.height=12}
+treatment_n <- table(factor(mapping_results$treatment, levels = treatment_levels))
+panel_labels <- setNames(paste0(treatment_labels, " (n = ", fmt_n(treatment_n), ")"),
+                         treatment_levels)
+set.seed(analysis_seed)
+treatment_overlay <- mapping_results[sample.int(nrow(mapping_results)), , drop = FALSE]
+
+p_treatment <- ggplot() +
+  dense_points(data = reference_background, mapping = aes(UMAP_1, UMAP_2),
+               colour = reference_background_color, size = 0.15, alpha = 0.6,
+               shape = 16, stroke = 0) +
+  dense_points(data = treatment_overlay,
+               mapping = aes(refUMAP_1, refUMAP_2, colour = treatment),
+               size = 0.8, alpha = 0.8, shape = 16, stroke = 0) +
+  reference_text_layer(size = 3.6) +
+  facet_wrap(~ treatment, nrow = 2, labeller = labeller(treatment = panel_labels)) +
+  scale_colour_manual(values = treatment_colors, guide = "none") +
+  coord_equal() +
+  labs(
+    title = "Microtissue nuclei by library on the reference embedding",
+    x = "Reference UMAP 1", y = "Reference UMAP 2",
+    caption = "Grey: all reference nuclei, repeated in every panel."
+  ) +
+  paper_theme(15)
+print(p_treatment)
+save_figure(p_treatment, "03_Reference_UMAP_by_library", 12, 12, pdf = use_raster)
+```
+
+
+## 6.3. Additional: prediction confidence on the reference embedding
+
+**Additional figure.** This shows where nuclei with low prediction confidence
+land on the reference, separately for each query cell type. Low-confidence
+nuclei are drawn last so they are not hidden. It helps to distinguish
+uncertain nuclei lying between two reference populations from nuclei lying
+within one.
+
+```{r score-umap, fig.width=14, fig.height=6}
+score_plot <- mapping_results[order(-mapping_results$prediction_confidence), , drop = FALSE]
+score_plot$query_label <- factor(type_labels[as.character(score_plot$celltype_final)],
+                                 levels = type_labels)
+
+p_score_umap <- ggplot() +
+  dense_points(data = reference_background, mapping = aes(UMAP_1, UMAP_2),
+               colour = reference_background_color, size = 0.12, alpha = 0.6,
+               shape = 16, stroke = 0) +
+  dense_points(data = score_plot,
+               mapping = aes(refUMAP_1, refUMAP_2, colour = prediction_confidence),
+               size = 0.7, alpha = 0.9, shape = 16, stroke = 0) +
+  facet_wrap(~ query_label, nrow = 1) +
+  scale_colour_gradientn(
+    colours = c("#B2182B", "#EF8A62", "#67A9CF", "#053061"),
+    values = scales::rescale(c(0, uncertain_threshold, strict_threshold, 1)),
+    limits = c(0, 1), breaks = c(0, uncertain_threshold, strict_threshold, 1),
+    name = "Prediction\nconfidence"
+  ) +
+  coord_equal() +
+  labs(title = "Prediction confidence on the reference embedding",
+       x = "Reference UMAP 1", y = "Reference UMAP 2",
+       caption = paste0("Red: below the primary threshold (", uncertain_threshold,
+                        "). Treatments pooled within each panel.")) +
+  paper_theme(15) +
+  theme(legend.key.height = grid::unit(1.2, "cm"))
+print(p_score_umap)
+save_figure(p_score_umap, "04_Additional_prediction_confidence_on_reference", 14, 6,
+            pdf = use_raster)
+```
+
+## 6.4. Additional: mapped identities on the microtissue UMAP
+
+**Additional figure.** The same mapping results are shown on the existing
+microtissue UMAP. This links mapped identities and uncertain nuclei to the
+annotated microtissue populations, which the reference embedding cannot show.
+Nuclei with frequent identities are drawn first, rarer identities on top.
+
+```{r own-umap, fig.width=14, fig.height=6}
+if (is.null(query_umap)) {
+  cat("The microtissue object has no usable UMAP; this figure is skipped.\n")
+} else {
+  own <- merge(query_umap, mapping_results[, c("nucleus_id", "treatment", "mapped_identity")],
+               by = "nucleus_id", sort = FALSE)
+  frequency <- table(own$mapped_identity)
+  set.seed(analysis_seed)
+  own <- own[sample.int(nrow(own)), , drop = FALSE]
+  own <- own[order(-as.numeric(frequency[as.character(own$mapped_identity)])), , drop = FALSE]
+  present <- identity_levels[identity_levels %in% own$mapped_identity]
+  p_own <- ggplot(own, aes(UMAP_1, UMAP_2, colour = mapped_identity)) +
+    dense_points(size = 0.5, alpha = 0.85, shape = 16, stroke = 0) +
+    facet_wrap(~ treatment, nrow = 1, labeller = labeller(treatment = panel_labels)) +
+    scale_colour_manual(values = identity_colors[present], breaks = present) +
+    guides(colour = guide_legend(override.aes = list(size = 4, alpha = 1))) +
+    coord_equal() +
+    labs(title = "Mapped reference identities on the microtissue UMAP",
+         x = "Microtissue UMAP 1", y = "Microtissue UMAP 2",
+         colour = "Mapped identity",
+         caption = paste0("Uncertain: prediction confidence below ",
+                          uncertain_threshold, ".")) +
+    paper_theme(15)
+  print(p_own)
+  save_figure(p_own, "05_Additional_mapped_identity_on_microtissue_UMAP", 14, 6,
+              pdf = use_raster)
+}
+```
+
+# 7. Predicted reference identities within each query cell type
+
+## 7.1. Counts and percentages
+
+Every percentage uses the nuclei of one original query cell type in one
+treatment as denominator. This answers questions such as "Among nuclei
+annotated as FBs, what percentage maps to reference fibroblasts, pericytes or
+vSMCs?" and prevents the large CM population from dominating the result.
+Zero counts are kept in the exported tables.
+
+```{r mapping-counts}
+tabulate_mapping <- function(d, identity_column) {
+  tab <- table(
+    treatment = factor(d$treatment, levels = treatment_levels),
+    query_celltype = factor(d$celltype_final, levels = type_levels),
+    mapped_identity = factor(d[[identity_column]], levels = identity_levels)
+  )
+  z <- as.data.frame(tab, responseName = "n_nuclei", stringsAsFactors = FALSE)
+  denominators <- table(factor(d$treatment, levels = treatment_levels),
+                        factor(d$celltype_final, levels = type_levels))
+  z$denominator_nuclei <- as.integer(denominators[cbind(z$treatment, z$query_celltype)])
+  z$percent <- ifelse(z$denominator_nuclei > 0,
+                      100 * z$n_nuclei / z$denominator_nuclei, NA_real_)
+  z$one_nucleus_percentage_points <- ifelse(z$denominator_nuclei > 0,
+                                            100 / z$denominator_nuclei, NA_real_)
+  z$treatment <- factor(z$treatment, levels = treatment_levels)
+  z$query_celltype <- factor(z$query_celltype, levels = type_levels)
+  z$mapped_identity <- factor(z$mapped_identity, levels = identity_levels)
+  z <- z[order(z$query_celltype, z$treatment, z$mapped_identity), , drop = FALSE]
+  rownames(z) <- NULL
+  z
+}
+mapping_counts <- tabulate_mapping(mapping_results, "mapped_identity")
+mapping_counts_strict <- tabulate_mapping(mapping_results, "mapped_identity_strict")
+check <- tapply(mapping_counts$percent, list(mapping_counts$treatment,
+                                              mapping_counts$query_celltype), sum)
+stopifnot(all(is.na(check) | abs(check - 100) < 1e-8))
+
+# Identities observed in each query cell type (used to keep plots readable).
+identities_in_type <- lapply(setNames(type_levels, type_levels), function(type) {
+  observed <- unique(as.character(mapping_counts$mapped_identity[
+    mapping_counts$query_celltype == type & mapping_counts$n_nuclei > 0]))
+  identity_levels[identity_levels %in% c(observed, uncertain_label)]
+})
+bar_fig_heights <- vapply(identities_in_type, function(x) max(4.5, 1.8 + 0.85 * length(x)),
+                          numeric(1))
+
+show_table(mapping_counts[mapping_counts$n_nuclei > 0, ], page_length = 15L)
+save_table(mapping_counts, "03_Mapping_counts_by_query_celltype_primary.csv")
+save_table(mapping_counts_strict, paste0("03_Mapping_counts_by_query_celltype_strict", strict_threshold, ".csv"))
+```
+
+## 7.2. Overview of mapped identities
+
+Each bar is one treatment within one query cell type and sums to 100%.
+Segments of at least 4% are labelled; all values are in the table above.
+
+```{r mapping-overview, fig.width=12.5, fig.height=7}
+overview_plot <- mapping_counts
+overview_plot$query_label <- factor(type_labels[as.character(overview_plot$query_celltype)],
+                                    levels = type_labels)
+overview_plot$x_label <- paste0(treatment_labels[as.character(overview_plot$treatment)],
+                                "\nn = ", fmt_n(overview_plot$denominator_nuclei))
+overview_plot$x_label <- factor(overview_plot$x_label,
+                                levels = unique(overview_plot$x_label[order(
+                                  overview_plot$query_celltype, overview_plot$treatment)]))
+overview_plot$label_colour <- text_colour_for(identity_colors[as.character(
+  overview_plot$mapped_identity)])
+present_identities <- identity_levels[identity_levels %in%
+  overview_plot$mapped_identity[overview_plot$n_nuclei > 0]]
+
+# An explicit group keeps bars and labels in the same stacking order.
+p_overview <- ggplot(overview_plot[overview_plot$n_nuclei > 0, ],
+                     aes(x_label, percent, fill = mapped_identity, group = mapped_identity)) +
+  geom_col(width = 0.72, colour = "white", linewidth = 0.25) +
+  geom_text(aes(label = ifelse(percent >= 4, fmt_pct(percent), ""),
+                colour = label_colour),
+            position = position_stack(vjust = 0.5), size = 4) +
+  facet_wrap(~ query_label, nrow = 1, scales = "free_x") +
+  scale_fill_manual(values = identity_colors[present_identities],
+                    breaks = present_identities, name = "Mapped identity") +
+  scale_colour_identity() +
+  scale_y_continuous(breaks = seq(0, 100, 25), labels = function(x) paste0(x, "%"),
+                     expand = expansion(mult = c(0, 0.01))) +
+  coord_cartesian(ylim = c(0, 100)) +
+  labs(title = "Mapped reference identities within each microtissue cell type",
+       x = NULL, y = "Nuclei of the query cell type (%)",
+       caption = paste0("Denominator: nuclei of that query cell type in that treatment. ",
+                        "Uncertain: prediction confidence below ", uncertain_threshold, "."))
+print(p_overview)
+save_figure(p_overview, "06_Mapping_overview_stacked", 12.5, 7)
+```
+
+## 7.3. Mapping bar plots by query cell type {.tabset}
+
+Bars show the percentage of one query cell type that maps to each reference
+identity, grouped by treatment; labels give the percentage and the count.
+Identities that no nucleus of this cell type maps to are omitted from the plot
+but remain in the exported table. The legend gives each denominator.
+
+```{r bar-plot-function}
+plot_mapping_bars <- function(type) {
+  keep <- identities_in_type[[type]]
+  z <- mapping_counts[mapping_counts$query_celltype == type &
+                        mapping_counts$mapped_identity %in% keep, , drop = FALSE]
+  z$mapped_identity <- factor(as.character(z$mapped_identity), levels = rev(keep))
+  z$dodge_group <- factor(as.character(z$treatment), levels = rev(treatment_levels))
+  z$label <- ifelse(z$n_nuclei > 0,
+                    paste0(fmt_pct(z$percent), " (", fmt_n(z$n_nuclei), ")"), "0")
+  denominators <- vapply(treatment_levels, function(t) {
+    z$denominator_nuclei[z$treatment == t][1]
+  }, integer(1))
+  legend_labels <- paste0(treatment_labels, " (n = ", fmt_n(denominators), ")")
+  dodge <- position_dodge(width = 0.84)
+  ggplot(z, aes(percent, mapped_identity, fill = treatment, group = dodge_group)) +
+    geom_col(position = dodge, width = 0.8) +
+    geom_text(aes(label = label), position = dodge, hjust = -0.1, size = 4,
+              colour = "grey15") +
+    scale_fill_manual(values = treatment_colors, breaks = treatment_levels,
+                      labels = legend_labels, name = "Treatment") +
+    scale_x_continuous(breaks = seq(0, 100, 25), labels = function(x) paste0(x, "%"),
+                       expand = expansion(mult = c(0, 0))) +
+    coord_cartesian(xlim = c(0, 128), clip = "off") +
+    labs(title = paste0(type_labels[[type]], ": predicted reference identity"),
+         x = paste0("Nuclei annotated as ", type, " (%)"), y = NULL,
+         caption = paste0("Denominator: ", type, " nuclei in that treatment. ",
+                          "One pooled library per treatment; descriptive comparison.")) +
+    theme(panel.grid.major.x = element_line(colour = "grey92", linewidth = 0.3),
+          legend.position = "top", legend.justification = "left")
+}
+```
+
+### Cardiomyocytes
+
+```{r bars-cm, fig.width=12, fig.height=bar_fig_heights[["CM"]]}
+p_bars_cm <- plot_mapping_bars("CM")
+print(p_bars_cm)
+save_figure(p_bars_cm, "07_Mapping_bars_CM", 12, bar_fig_heights[["CM"]])
+```
+
+### Fibroblasts
+
+```{r bars-fb, fig.width=12, fig.height=bar_fig_heights[["FB"]]}
+p_bars_fb <- plot_mapping_bars("FB")
+print(p_bars_fb)
+save_figure(p_bars_fb, "08_Mapping_bars_FB", 12, bar_fig_heights[["FB"]])
+```
+
+### Macrophages
+
+```{r bars-mac, fig.width=12, fig.height=bar_fig_heights[["Mac"]]}
+p_bars_mac <- plot_mapping_bars("Mac")
+print(p_bars_mac)
+save_figure(p_bars_mac, "09_Mapping_bars_Mac", 12, bar_fig_heights[["Mac"]])
+```
+
+### Unknown / hypoxic core
+
+These nuclei have no expected reference counterpart; the plot shows which adult
+cardiac identities they resemble most.
+
+```{r bars-other, fig.width=12, fig.height=bar_fig_heights[["Other"]]}
+p_bars_other <- plot_mapping_bars("Other")
+print(p_bars_other)
+save_figure(p_bars_other, "09b_Mapping_bars_Other", 12, bar_fig_heights[["Other"]])
+```
+
+## 7.4. Annotation-agreement heatmap
+
+Rows are the original query annotations and columns the mapped reference
+identities, separately for each treatment. Each row sums to 100%. Cells give
+the row percentage and the count; empty cells contain no nuclei. Reference
+identities that no microtissue nucleus maps to are omitted.
+
+```{r agreement-heatmap, fig.width=12, fig.height=9.5}
+heat_identities <- identity_levels[identity_levels %in%
+  mapping_counts$mapped_identity[mapping_counts$n_nuclei > 0]]
+heat <- mapping_counts[mapping_counts$mapped_identity %in% heat_identities, , drop = FALSE]
+heat$mapped_identity <- factor(as.character(heat$mapped_identity), levels = heat_identities)
+heat$row_label <- paste0(type_labels[as.character(heat$query_celltype)],
+                         "\n(n = ", fmt_n(heat$denominator_nuclei), ")")
+heat$row_label <- factor(heat$row_label, levels = rev(unique(heat$row_label[
+  order(heat$treatment, heat$query_celltype)])))
+heat$treatment_label <- factor(treatment_labels[as.character(heat$treatment)],
+                               levels = treatment_labels)
+heat$label <- ifelse(heat$n_nuclei > 0,
+                     paste0(fmt_pct(heat$percent), "\n(", fmt_n(heat$n_nuclei), ")"), "")
+heat$label_colour <- ifelse(!is.na(heat$percent) & heat$percent > 55, "white", "grey10")
+
+p_heat <- ggplot(heat, aes(mapped_identity, row_label, fill = percent)) +
+  geom_tile(colour = "white", linewidth = 0.8) +
+  geom_text(aes(label = label, colour = label_colour), size = 3.7, lineheight = 0.9) +
+  facet_grid(treatment_label ~ ., scales = "free_y", switch = "y") +
+  scale_fill_gradient(low = "#F7FBFF", high = "#08519C", limits = c(0, 100),
+                      name = "Row\npercentage") +
+  scale_colour_identity() +
+  scale_x_discrete(position = "top") +
+  labs(title = "Agreement between microtissue annotation and reference mapping",
+       x = "Mapped reference identity", y = NULL,
+       caption = "Row percentages: denominator is the query cell type within that treatment.") +
+  theme(axis.text.x.top = element_text(angle = 35, hjust = 0, vjust = 0),
+        axis.line = element_blank(), axis.ticks = element_blank(),
+        strip.placement = "outside", strip.text.y.left = element_text(angle = 90))
+print(p_heat)
+save_figure(p_heat, "10_Annotation_agreement_heatmap", 12, 9.5)
+```
+
+## 7.5. Additional: agreement at the level of annotated cell types
+
+**Additional figure.** The same comparison for each annotated cell type of the
+microtissue object (`cell_type`), with treatments pooled to keep the heatmap
+readable (counts per treatment are exported). It shows, for example, whether
+proliferating populations map to their own lineage or to the reference
+cycling-cell population, and which reference identities the unknown and
+hypoxic-core nuclei resemble. Cell types that occur mainly in one treatment
+largely reflect that one library.
+
+```{r state-heatmap, fig.width=12, fig.height=8}
+state_tab <- as.data.frame(table(
+  cluster_res0.2 = factor(mapping_results$cluster_res0.2, levels = state_lookup$cluster_res0.2),
+  mapped_identity = factor(mapping_results$mapped_identity, levels = identity_levels)
+), responseName = "n_nuclei", stringsAsFactors = FALSE)
+state_tab <- merge(state_tab, state_lookup[, c("cluster_res0.2", "state_label",
+                                               "celltype_final", "n_nuclei")],
+                   by = "cluster_res0.2", suffixes = c("", "_state"), sort = FALSE)
+state_tab$percent <- 100 * state_tab$n_nuclei / state_tab$n_nuclei_state
+state_tab <- state_tab[state_tab$mapped_identity %in% heat_identities, , drop = FALSE]
+state_tab$mapped_identity <- factor(state_tab$mapped_identity, levels = heat_identities)
+state_tab$row_label <- factor(
+  paste0(state_tab$state_label, " (n = ", fmt_n(state_tab$n_nuclei_state), ")"),
+  levels = rev(paste0(state_lookup$state_label, " (n = ", fmt_n(state_lookup$n_nuclei), ")"))
+)
+state_tab$celltype_final <- factor(as.character(state_tab$celltype_final), levels = type_levels)
+state_tab$label <- ifelse(state_tab$n_nuclei > 0, fmt_pct(state_tab$percent), "")
+state_tab$label_colour <- ifelse(state_tab$percent > 55, "white", "grey10")
+
+p_state_heat <- ggplot(state_tab, aes(mapped_identity, row_label, fill = percent)) +
+  geom_tile(colour = "white", linewidth = 0.8) +
+  geom_text(aes(label = label, colour = label_colour), size = 3.8) +
+  facet_grid(celltype_final ~ ., scales = "free_y", space = "free_y") +
+  scale_fill_gradient(low = "#F7FBFF", high = "#08519C", limits = c(0, 100),
+                      name = "Row\npercentage") +
+  scale_colour_identity() +
+  scale_x_discrete(position = "top") +
+  labs(title = "Mapped identities of the annotated microtissue cell types",
+       x = "Mapped reference identity", y = NULL,
+       caption = "Treatments pooled. Denominator: nuclei of that cell state.") +
+  theme(axis.text.x.top = element_text(angle = 35, hjust = 0, vjust = 0),
+        axis.line = element_blank(), axis.ticks = element_blank())
+print(p_state_heat)
+save_figure(p_state_heat, "11_Additional_state_agreement_heatmap", 12, 8)
+
+state_by_treatment <- as.data.frame(table(
+  treatment = factor(mapping_results$treatment, levels = treatment_levels),
+  cluster_res0.2 = factor(mapping_results$cluster_res0.2, levels = state_lookup$cluster_res0.2),
+  mapped_identity = factor(mapping_results$mapped_identity, levels = identity_levels)
+), responseName = "n_nuclei", stringsAsFactors = FALSE)
+state_by_treatment$cellstate_res0.2 <- state_lookup$cellstate_res0.2[
+  match(state_by_treatment$cluster_res0.2, state_lookup$cluster_res0.2)]
+state_by_treatment$denominator_nuclei <- as.integer(ave(
+  state_by_treatment$n_nuclei, state_by_treatment$treatment,
+  state_by_treatment$cluster_res0.2, FUN = sum))
+state_by_treatment$percent <- ifelse(state_by_treatment$denominator_nuclei > 0,
+  100 * state_by_treatment$n_nuclei / state_by_treatment$denominator_nuclei, NA_real_)
+save_table(state_by_treatment, "04_Mapping_counts_by_cellstate_and_treatment.csv")
+```
+
+## 7.6. Lineage concordance
+
+A nucleus is concordant when its mapped identity is the reference counterpart
+of its own annotation: CM to Cardiomyocyte, FB to Fibroblast and Mac to
+Myeloid. The remaining nuclei are split into a confident other identity and
+*Uncertain*. Results are given for both thresholds. Nuclei annotated as
+*Other* have no expected counterpart and are not part of this summary.
+
+```{r concordance}
+summarise_concordance <- function(identity_column, rule) {
+  d <- mapping_results[!is.na(mapping_results$expected_reference_celltype), , drop = FALSE]
+  pieces <- lapply(split(d, list(d$treatment, d$celltype_final), drop = TRUE),
+    function(z) {
+      identity <- as.character(z[[identity_column]])
+      expected <- z$expected_reference_celltype[1]
+      data.frame(
+        rule = rule,
+        treatment = as.character(z$treatment[1]),
+        query_celltype = as.character(z$celltype_final[1]),
+        expected_reference = expected,
+        n_nuclei = nrow(z),
+        n_concordant = sum(identity == expected),
+        n_other_confident = sum(identity != expected & identity != uncertain_label),
+        n_uncertain = sum(identity == uncertain_label),
+        percent_concordant = 100 * mean(identity == expected),
+        percent_other_confident = 100 * mean(identity != expected & identity != uncertain_label),
+        percent_uncertain = 100 * mean(identity == uncertain_label),
+        median_prediction_confidence = stats::median(z$prediction_confidence),
+        q25_prediction_confidence = unname(stats::quantile(z$prediction_confidence, 0.25)),
+        q75_prediction_confidence = unname(stats::quantile(z$prediction_confidence, 0.75))
+      )
+    })
+  out <- do.call(rbind, pieces)
+  out <- out[order(match(out$query_celltype, type_levels),
+                   match(out$treatment, treatment_levels)), ]
+  rownames(out) <- NULL
+  out
+}
+concordance <- rbind(
+  summarise_concordance("mapped_identity", paste0("Primary (", uncertain_threshold, ")")),
+  summarise_concordance("mapped_identity_strict", paste0("Strict (", strict_threshold, ")"))
+)
+show_table(concordance, page_length = 18L)
+save_table(concordance, "05_Lineage_concordance_summary.csv")
+```
+
+# 8. Mapping quality
+
+## 8.1. Prediction-confidence distributions
+
+Violins show the distribution of the prediction confidence in each treatment
+and query cell type, with the median and interquartile range as a box. Every
+nucleus is also drawn as a jittered point, so that sparse tails of low
+confidence remain visible even when most nuclei are close to 1; points are
+larger for groups with fewer than 100 nuclei. Dashed and dotted lines mark the
+primary and strict thresholds. Because the confidence is a share of 30
+neighbours, it takes only 31 distinct values.
+
+```{r score-distribution-helper}
+score_data <- mapping_results
+score_data$query_label <- factor(type_labels[as.character(score_data$celltype_final)],
+                                 levels = type_labels)
+group_n <- as.data.frame(table(treatment = score_data$treatment,
+                               query_label = score_data$query_label),
+                         responseName = "n", stringsAsFactors = FALSE)
+group_n <- group_n[group_n$n > 0, , drop = FALSE]
+group_n$treatment <- factor(group_n$treatment, levels = treatment_levels)
+group_n$query_label <- factor(group_n$query_label, levels = type_labels)
+score_data$small_group <- paste(score_data$treatment, score_data$query_label) %in%
+  paste(group_n$treatment, group_n$query_label)[group_n$n < 100]
+
+plot_score_distribution <- function(column, y_label, title, caption, thresholds = TRUE,
+                                    bounded = TRUE) {
+  d <- score_data
+  d$value <- round(d[[column]], 6)
+  d <- d[is.finite(d$value), , drop = FALSE]
+  label_y <- if (bounded) 1.07 else max(d$value) * 1.06
+  p <- ggplot(d, aes(treatment, value, fill = treatment))
+  if (thresholds) {
+    p <- p +
+      geom_hline(yintercept = uncertain_threshold, linetype = "dashed", colour = "grey30") +
+      geom_hline(yintercept = strict_threshold, linetype = "dotted", colour = "grey45")
+  }
+  p +
+    geom_violin(scale = "width", width = 0.8, colour = NA, alpha = 0.4, trim = TRUE) +
+    geom_point(data = d[!d$small_group, ], aes(colour = treatment),
+               position = position_jitter(width = 0.25, height = 0, seed = analysis_seed),
+               size = 0.45, alpha = 0.3, shape = 16, show.legend = FALSE) +
+    geom_point(data = d[d$small_group, ], aes(colour = treatment),
+               position = position_jitter(width = 0.2, height = 0, seed = analysis_seed),
+               size = 1.7, alpha = 0.85, shape = 16, show.legend = FALSE) +
+    geom_boxplot(width = 0.14, outlier.shape = NA, fill = "white", colour = "grey15",
+                 alpha = 0.9) +
+    geom_text(data = group_n, aes(treatment, label_y, label = paste0("n = ", fmt_n(n))),
+              inherit.aes = FALSE, size = 3.6, colour = "grey25") +
+    facet_wrap(~ query_label, nrow = 1) +
+    scale_fill_manual(values = treatment_colors, guide = "none") +
+    scale_colour_manual(values = treatment_colors) +
+    scale_x_discrete(labels = treatment_labels) +
+    (if (bounded) scale_y_continuous(limits = c(0, 1.1), breaks = seq(0, 1, 0.25)) else
+      scale_y_continuous(limits = c(0, label_y * 1.03))) +
+    labs(title = title, x = NULL, y = y_label, caption = caption)
+}
+```
+
+```{r score-distributions, fig.width=12, fig.height=6}
+p_scores <- plot_score_distribution(
+  "prediction_confidence", "Prediction confidence",
+  "Prediction confidence of the mapped identities",
+  paste0("Dashed: primary threshold (", uncertain_threshold,
+         "). Dotted: strict threshold (", strict_threshold, ").")
+)
+print(p_scores)
+save_figure(p_scores, "12_Prediction_confidence_distributions", 12, 6)
+```
+
+## 8.2. Proportion of uncertain assignments
+
+Labels give the percentage and the number of uncertain nuclei out of all
+nuclei in that group, for every query cell type including *Other*.
+
+```{r uncertain-proportions, fig.width=12, fig.height=5.5}
+uncertain_data <- do.call(rbind, lapply(split(mapping_results,
+    list(mapping_results$treatment, mapping_results$celltype_final), drop = TRUE),
+  function(z) data.frame(
+    treatment = as.character(z$treatment[1]),
+    query_celltype = as.character(z$celltype_final[1]),
+    n_nuclei = nrow(z),
+    n_uncertain = sum(z$uncertain),
+    percent_uncertain = 100 * mean(z$uncertain),
+    stringsAsFactors = FALSE
+  )))
+uncertain_data$treatment <- factor(uncertain_data$treatment, levels = treatment_levels)
+uncertain_data$query_label <- factor(type_labels[uncertain_data$query_celltype], levels = type_labels)
+uncertain_data$label <- paste0(fmt_pct(uncertain_data$percent_uncertain), "\n(",
+                               fmt_n(uncertain_data$n_uncertain), "/",
+                               fmt_n(uncertain_data$n_nuclei), ")")
+
+p_uncertain <- ggplot(uncertain_data, aes(treatment, percent_uncertain, fill = treatment)) +
+  geom_col(width = 0.65) +
+  geom_text(aes(label = label), vjust = -0.25, size = 3.8, lineheight = 0.9) +
+  facet_wrap(~ query_label, nrow = 1) +
+  scale_fill_manual(values = treatment_colors, guide = "none") +
+  scale_x_discrete(labels = treatment_labels) +
+  scale_y_continuous(labels = function(x) paste0(x, "%"),
+                     expand = expansion(mult = c(0, 0.3))) +
+  labs(title = "Nuclei without a confident reference identity",
+       x = NULL, y = "Uncertain nuclei (%)",
+       caption = paste0("Uncertain: prediction confidence below ", uncertain_threshold,
+                        ". Denominator: nuclei of that query cell type in that treatment."))
+print(p_uncertain)
+save_figure(p_uncertain, "13_Uncertain_proportions", 12, 5.5)
+```
+
+## 8.3. Additional: sensitivity to the uncertainty threshold
+
+**Additional figure.** Each curve gives the percentage of nuclei whose
+prediction confidence lies below a given threshold; this is the uncertain
+fraction that any threshold would produce. If the order of the treatment
+curves stays the same across thresholds, the direction of a treatment
+difference in uncertain assignments does not depend on the chosen cut-off.
+
+```{r threshold-sweep, fig.width=12, fig.height=5.5}
+thresholds <- seq(0.1, 1, by = 0.01)
+sweep <- do.call(rbind, lapply(split(mapping_results, list(mapping_results$treatment,
+                                                           mapping_results$celltype_final),
+                                     drop = TRUE), function(z) {
+  data.frame(treatment = z$treatment[1], query_celltype = z$celltype_final[1],
+             threshold = thresholds,
+             percent_below = 100 * vapply(thresholds, function(t) mean(z$prediction_confidence < t),
+                                          numeric(1)))
+}))
+sweep$query_label <- factor(type_labels[as.character(sweep$query_celltype)], levels = type_labels)
+
+p_sweep <- ggplot(sweep, aes(threshold, percent_below, colour = treatment)) +
+  geom_vline(xintercept = uncertain_threshold, linetype = "dashed", colour = "grey30") +
+  geom_vline(xintercept = strict_threshold, linetype = "dotted", colour = "grey45") +
+  geom_step(linewidth = 1) +
+  facet_wrap(~ query_label, nrow = 1) +
+  scale_colour_manual(values = treatment_colors, labels = treatment_labels, name = "Treatment") +
+  scale_y_continuous(limits = c(0, 100), labels = function(x) paste0(x, "%")) +
+  labs(title = "Uncertain fraction across possible thresholds",
+       x = "Threshold on the prediction confidence",
+       y = "Nuclei below threshold (%)") +
+  theme(legend.position = "top", legend.justification = "left")
+print(p_sweep)
+save_figure(p_sweep, "14_Additional_threshold_sensitivity", 12, 5.5)
+save_table(sweep, "06_Threshold_sensitivity.csv")
+```
+
+## 8.4. Additional: Symphony mapping metric per nucleus
+
+**Additional figure.** The prediction confidence measures agreement among the
+nearest reference nuclei, but a nucleus unlike any reference population still
+receives a confident label if its nearest neighbours agree. Symphony's
+per-cell mapping metric (`calcPerCellMappingMetric`) addresses this. For each
+reference Harmony cluster it computes the Mahalanobis distance of the
+nucleus's projected (uncorrected) PCs to that cluster, using the cluster's
+mean and covariance in the reference, and averages these distances weighted by
+the nucleus's soft cluster membership. **Higher values mean the nucleus lies
+further from the reference populations it is assigned to.** There is no
+established cut-off, so only distributions are shown. In-vitro culture and the
+origin of the microtissue cells may raise the values of all microtissue
+nuclei, so the metric is most informative when compared between query cell
+types and treatments, and with the held-out heart of
+`Kuppe_Symphony_References.Rmd` (its section 8.4).
+
+**What "Mahalanobis distance" means.** Imagine one reference population, for
+example adult fibroblasts, as a cloud of points in the 30-dimensional PC
+space. The cloud is wide in some directions and narrow in others. The
+Mahalanobis distance measures how far a nucleus is from the cloud's centre, in
+units of the cloud's own spread in that direction. It works like a z-score in
+many dimensions. A step along a direction where fibroblasts vary a lot counts
+little, while the same step along a direction where they hardly vary counts a
+lot.
+
+As a rough orientation: for a typical member of an evenly shaped cloud in 30
+dimensions, this distance is around 5 to 6. That isn't a threshold, but it
+gives a sense of scale.
+
+Both metrics use the projected PCs before Symphony's correction. They
+therefore show the full difference between microtissue and tissue, including
+the part the correction later removes.
+
+```{r mapping-metric, fig.width=12, fig.height=6}
+p_mapping_metric <- plot_score_distribution(
+  "mapping_metric", "Mapping metric (Mahalanobis distance)",
+  "Distance of microtissue nuclei from the reference populations",
+  "Symphony calcPerCellMappingMetric; higher = less well represented; no threshold applied.",
+  thresholds = FALSE, bounded = FALSE
+)
+print(p_mapping_metric)
+save_figure(p_mapping_metric, "15_Additional_mapping_metric", 12, 6)
+mapping_metric_summary <- do.call(rbind, lapply(split(mapping_results,
+    list(mapping_results$treatment, mapping_results$celltype_final), drop = TRUE),
+  function(z) data.frame(
+    treatment = as.character(z$treatment[1]),
+    query_celltype = as.character(z$celltype_final[1]),
+    n_nuclei = nrow(z),
+    median_mapping_metric = stats::median(z$mapping_metric),
+    q25_mapping_metric = unname(stats::quantile(z$mapping_metric, 0.25)),
+    q75_mapping_metric = unname(stats::quantile(z$mapping_metric, 0.75))
+  )))
+mapping_metric_summary <- mapping_metric_summary[order(
+  match(mapping_metric_summary$query_celltype, type_levels),
+  match(mapping_metric_summary$treatment, treatment_levels)), ]
+rownames(mapping_metric_summary) <- NULL
+show_table(mapping_metric_summary)
+save_table(mapping_metric_summary, "07_Mapping_metric_summary.csv")
+```
+
+## 8.5. Additional: Symphony mapping metric per annotated cell type
+
+**Additional figure.** Symphony's per-cluster metric
+(`calcPerClusterMappingMetric`) summarises each annotated microtissue cell
+type (`cell_type`), with treatments pooled. Symphony takes the centre of each
+microtissue cell type, finds the most similar reference cluster centre in the
+projected (uncorrected) PCs, and measures the distance between the two in
+units of the microtissue cell type's own spread. **Larger values mean the cell
+type as a whole lies further from the reference population it most
+resembles.** Because of this different unit, the values are on another scale
+than in 8.4 and cannot be compared with them. Symphony requires at least twice
+as many nuclei as PCs per group (60 for 30 PCs); smaller groups receive no
+value.
+
+```{r cluster-mapping-metric, fig.width=11, fig.height=6}
+cluster_metric <- primary_mapping$cluster_metric
+names(cluster_metric) <- c("cluster_res0.2", "distance_score")
+min_cluster_size <- 2L * nrow(primary_reference$Z_corr)  # Symphony default u = 2
+cluster_metric <- merge(state_lookup[, c("cluster_res0.2", "state_label", "celltype_final",
+                                         "n_nuclei")],
+                        cluster_metric, by = "cluster_res0.2", all.x = TRUE, sort = FALSE)
+cluster_metric <- cluster_metric[match(state_lookup$cluster_res0.2, cluster_metric$cluster_res0.2), ]
+cluster_metric$row_label <- factor(
+  paste0(cluster_metric$state_label, " (n = ", fmt_n(cluster_metric$n_nuclei), ")"),
+  levels = rev(paste0(cluster_metric$state_label, " (n = ", fmt_n(cluster_metric$n_nuclei), ")"))
+)
+cluster_plot <- cluster_metric[is.finite(cluster_metric$distance_score), , drop = FALSE]
+if (nrow(cluster_plot)) {
+  p_cluster_metric <- ggplot(cluster_plot, aes(distance_score, row_label, fill = celltype_final)) +
+    geom_col(width = 0.7) +
+    geom_text(aes(label = formatC(distance_score, format = "f", digits = 1)),
+              hjust = -0.15, size = 3.8) +
+    scale_fill_manual(values = type_colors, breaks = type_levels,
+                      labels = type_labels[type_levels], name = "Cell type") +
+    scale_x_continuous(expand = expansion(mult = c(0, 0.15))) +
+    labs(title = "Distance of each microtissue cluster from the reference",
+         x = "Cluster distance score (Mahalanobis)", y = NULL,
+         caption = paste0("Symphony calcPerClusterMappingMetric; treatments pooled.\n",
+                          "Clusters with fewer than ", min_cluster_size,
+                          " nuclei have no value.")) +
+    theme(plot.title.position = "plot", plot.caption.position = "plot")
+  print(p_cluster_metric)
+  save_figure(p_cluster_metric, "16_Additional_cluster_mapping_metric", 11, 6)
+} else {
+  cat("No cluster is large enough for the per-cluster metric.\n")
+}
+show_table(cluster_metric[, c("cluster_res0.2", "state_label", "n_nuclei", "distance_score")])
+save_table(cluster_metric[, c("cluster_res0.2", "state_label", "celltype_final", "n_nuclei",
+                              "distance_score")], "08_Cluster_mapping_metric.csv")
+```
+
+# 9. Differences between conditions
+
+## 9.1. Percentage-point differences
+
+The four libraries form a 2 x 2 design: microtissues without (CMF) or with
+macrophages (CMFHM), each without (NC) or with TGF-beta1. Four contrasts are
+calculated, each changing only one factor:
+
+| Contrast | Question |
+|:--|:--|
+| CMF TGF minus CMF NC | TGF-beta1 effect without macrophages |
+| CMFHM TGF minus CMFHM NC | TGF-beta1 effect with macrophages |
+| CMFHM NC minus CMF NC | Macrophage effect without TGF-beta1 |
+| CMFHM TGF minus CMF TGF | Macrophage effect with TGF-beta1 |
+
+Differences are calculated within each query cell type; positive values
+indicate a higher percentage in the first named library. Percentages within a
+cell type sum to 100%, so an increase in one identity is necessarily balanced
+by decreases elsewhere. Macrophages occur only in CMFHM, so only the
+TGF-beta1 contrast within CMFHM exists for them. The columns
+`one_nucleus_pp_target` and `one_nucleus_pp_reference` state how many
+percentage points a single nucleus represents in each library.
+
+```{r treatment-contrasts}
+contrast_plan <- data.frame(
+  contrast = c("TGF_in_CMF", "TGF_in_CMFHM", "Mac_in_NC", "Mac_in_TGF"),
+  target = c("CMF_TGF", "CMFHM_TGF", "CMFHM_NC", "CMFHM_TGF"),
+  reference = c("CMF_NC", "CMFHM_NC", "CMF_NC", "CMF_TGF"),
+  stringsAsFactors = FALSE
+)
+if (!all(c(contrast_plan$target, contrast_plan$reference) %in% treatment_levels)) {
+  stop("contrast_plan refers to libraries that are not in treatment_levels: ",
+       paste(setdiff(c(contrast_plan$target, contrast_plan$reference), treatment_levels),
+             collapse = ", "))
+}
+contrast_labels <- setNames(
+  c("TGF-beta1 effect\n(CMF TGF minus CMF NC)",
+    "TGF-beta1 effect\n(CMFHM TGF minus CMFHM NC)",
+    "Macrophage effect\n(CMFHM NC minus CMF NC)",
+    "Macrophage effect\n(CMFHM TGF minus CMF TGF)"),
+  contrast_plan$contrast
+)
+
+make_contrasts <- function(counts) {
+  out <- do.call(rbind, lapply(seq_len(nrow(contrast_plan)), function(i) {
+    a <- counts[counts$treatment == contrast_plan$target[i], , drop = FALSE]
+    b <- counts[counts$treatment == contrast_plan$reference[i], , drop = FALSE]
+    b <- b[match(paste(a$query_celltype, a$mapped_identity),
+                 paste(b$query_celltype, b$mapped_identity)), , drop = FALSE]
+    data.frame(
+      contrast = contrast_plan$contrast[i],
+      query_celltype = a$query_celltype, mapped_identity = a$mapped_identity,
+      n_target = a$n_nuclei, denominator_target = a$denominator_nuclei,
+      n_reference = b$n_nuclei, denominator_reference = b$denominator_nuclei,
+      percent_target = a$percent, percent_reference = b$percent,
+      difference_percentage_points = a$percent - b$percent,
+      one_nucleus_pp_target = a$one_nucleus_percentage_points,
+      one_nucleus_pp_reference = b$one_nucleus_percentage_points
+    )
+  }))
+  # A contrast exists for a cell type only if both libraries contain that cell type.
+  out <- out[out$denominator_target > 0 & out$denominator_reference > 0, , drop = FALSE]
+  rownames(out) <- NULL
+  out
+}
+contrasts_primary <- make_contrasts(mapping_counts)
+contrasts_strict <- make_contrasts(mapping_counts_strict)
+save_table(contrasts_primary, "09_Condition_differences_primary.csv")
+save_table(contrasts_strict, paste0("09_Condition_differences_strict", strict_threshold, ".csv"))
+show_table(contrasts_primary[contrasts_primary$n_target + contrasts_primary$n_reference > 0, ],
+           page_length = 15L)
+```
+
+The plot has one row per query cell type and one column per contrast, and
+shows each identity observed in that cell type. The x-axis is symmetric and
+shared within each row; the ranges differ between rows because small groups
+produce larger percentage-point steps. Empty panels mark contrasts that do not
+exist for that cell type.
+
+```{r treatment-contrast-plot, fig.width=17, fig.height=13}
+contrast_plot <- contrasts_primary
+contrast_plot <- contrast_plot[unlist(lapply(type_levels, function(type) {
+  which(contrast_plot$query_celltype == type &
+          contrast_plot$mapped_identity %in% identities_in_type[[type]])
+})), , drop = FALSE]
+contrast_plot$panel <- factor(
+  paste0(type_labels[as.character(contrast_plot$query_celltype)], "\n",
+         contrast_labels[contrast_plot$contrast]),
+  levels = as.vector(t(outer(type_labels, contrast_labels[contrast_plan$contrast],
+                             paste, sep = "\n")))
+)
+contrast_plot$identity_plot <- factor(as.character(contrast_plot$mapped_identity),
+                                      levels = rev(identity_levels))
+rounded_difference <- round(contrast_plot$difference_percentage_points, 1)
+contrast_plot$direction <- ifelse(rounded_difference > 0, "higher",
+                                  ifelse(rounded_difference < 0, "lower", "none"))
+contrast_plot$label <- ifelse(rounded_difference == 0, "0.0",
+                              sprintf("%+.1f", rounded_difference))
+range_by_type <- tapply(abs(contrast_plot$difference_percentage_points),
+                        as.character(contrast_plot$query_celltype), max, na.rm = TRUE)
+range_by_type[!is.finite(range_by_type) | range_by_type == 0] <- 1
+populated_panels <- intersect(levels(contrast_plot$panel),
+                              unique(as.character(contrast_plot$panel)))
+limits_data <- do.call(rbind, lapply(populated_panels, function(panel) {
+  type <- as.character(contrast_plot$query_celltype[contrast_plot$panel == panel][1])
+  identity <- contrast_plot$identity_plot[contrast_plot$panel == panel][1]
+  data.frame(panel = factor(panel, levels = levels(contrast_plot$panel)),
+             identity_plot = identity,
+             x = c(-1, 1) * 1.35 * range_by_type[[type]])
+}))
+
+# geom_blank comes last, so the identity order is set by the plotted data.
+p_contrasts <- ggplot(contrast_plot, aes(difference_percentage_points, identity_plot)) +
+  geom_vline(xintercept = 0, colour = "grey60", linewidth = 0.4) +
+  geom_segment(aes(x = 0, xend = difference_percentage_points, yend = identity_plot,
+                   colour = direction), linewidth = 0.9) +
+  geom_point(aes(colour = direction), size = 3) +
+  geom_text(aes(label = label,
+                hjust = ifelse(difference_percentage_points >= 0, -0.3, 1.3)),
+            size = 3.6, colour = "grey15") +
+  geom_blank(data = limits_data, aes(x = x, y = identity_plot)) +
+  facet_wrap(~ panel, ncol = nrow(contrast_plan), scales = "free", drop = FALSE) +
+  scale_colour_manual(values = c(higher = "grey10", lower = "grey50", none = "grey75"),
+                      guide = "none") +
+  labs(title = "Differences in mapped identities between conditions",
+       x = "Difference (percentage points)", y = NULL,
+       caption = paste0("Within each microtissue cell type. One pooled library per condition; ",
+                        "descriptive differences without statistical testing.")) +
+  theme(strip.text = element_text(size = 10.5))
+print(p_contrasts)
+save_figure(p_contrasts, "17_Condition_differences_mapped_identity", 17, 13)
+
+# This object has no QC-flagged cluster; the cluster-5 sensitivity table of the
+# template is therefore not produced.
+cluster5_sensitivity <- NULL
+```
+
+## 9.2. Additional: dependence on the reference correction
+
+**Additional figure.** The microtissue nuclei were also mapped onto the
+sensitivity reference, which is additionally corrected for sample (individual
+tissue samples, largely corresponding to zones within patients). The plot
+shows, for each query cell type and library, the percentage of nuclei whose
+mapped identity (including *Uncertain*) is the same in both references. High
+agreement means that the broad results do not depend on whether zones are
+mixed in the reference.
+
+```{r reference-sensitivity, fig.width=14, fig.height=6.5}
+agreement <- do.call(rbind, lapply(split(mapping_results,
+    list(mapping_results$treatment, mapping_results$celltype_final), drop = TRUE),
+  function(z) data.frame(
+    treatment = factor(as.character(z$treatment[1]), levels = treatment_levels),
+    query_celltype = as.character(z$celltype_final[1]),
+    n_nuclei = nrow(z),
+    n_same = sum(as.character(z$mapped_identity) == as.character(z$sensitivity_mapped_identity)),
+    percent_same = 100 * mean(as.character(z$mapped_identity) ==
+                                as.character(z$sensitivity_mapped_identity))
+  )))
+agreement$query_label <- factor(type_labels[agreement$query_celltype], levels = type_labels)
+agreement$label <- paste0(formatC(agreement$percent_same, format = "f", digits = 1), "%\n(",
+                          fmt_n(agreement$n_same), "/", fmt_n(agreement$n_nuclei), ")")
+p_agreement <- ggplot(agreement, aes(treatment, percent_same, fill = treatment)) +
+  geom_col(width = 0.65) +
+  geom_text(aes(label = label), vjust = -0.25, size = 3.3, lineheight = 0.9) +
+  facet_wrap(~ query_label, nrow = 1, scales = "free_x") +
+  scale_fill_manual(values = treatment_colors, guide = "none") +
+  scale_x_discrete(labels = treatment_labels) +
+  scale_y_continuous(breaks = seq(0, 100, 25), labels = function(x) paste0(x, "%"),
+                     expand = expansion(mult = c(0, 0))) +
+  coord_cartesian(ylim = c(0, 118), clip = "off") +
+  labs(title = "Same mapped identity with patient or patient-and-sample correction",
+       x = NULL, y = "Nuclei with the same mapped identity (%)",
+       caption = paste0("Mapped identity includes the Uncertain category (confidence below ",
+                        uncertain_threshold, ").")) +
+  theme(axis.text.x = element_text(angle = 35, hjust = 1))
+print(p_agreement)
+save_figure(p_agreement, "18_Additional_reference_sensitivity_agreement", 14, 6.5)
+sensitivity_counts <- tabulate_mapping(mapping_results, "sensitivity_mapped_identity")
+save_table(agreement[, c("treatment", "query_celltype", "n_nuclei", "n_same", "percent_same")],
+           "11_Reference_sensitivity_agreement.csv")
+save_table(sensitivity_counts, "11_Mapping_counts_sensitivity_reference.csv")
+```
+
+# 10. Compact results for later cell-type reports
+
+## 10.1. Saved files
+
+The per-nucleus results contain the existing annotations, the predicted
+reference identity with its confidence, both uncertainty assignments, the
+Symphony mapping metric, the reference UMAP coordinates and the result from
+the sensitivity reference. The corrected embedding of each nucleus in the
+primary reference is saved alongside, together with the reference UMAP
+background, so later reports need not load the reference. No Seurat object is
+saved. All files are written to `MT_Integration/output/Mapping/AllCellTypes_NC_TGF/`;
+the lineage reports (`Kuppe_FB_Mapping_Symphony.Rmd`,
+`Kuppe_MY_Mapping_Symphony.Rmd`) read the per-nucleus results from there.
+
+| File | Contents |
+|:--|:--|
+| `objects/Kuppe_Symphony_AllCellTypes_query_mapping_results.rds` | Per-nucleus results, corrected embedding, reference background, colours, settings and summary tables |
+| `objects/Kuppe_Symphony_AllCellTypes_mapping_cache.rds` | Raw Symphony output for both references, used for reuse on later builds |
+| `tables/12_Query_mapping_per_nucleus.csv` | Per-nucleus results |
+| `tables/*.csv`, `figures/*` | Summary tables and figures from this report |
+
+```{r save-results}
+per_nucleus_export <- mapping_results
+for (column in c("treatment", "celltype_final", "mapped_identity", "mapped_identity_strict",
+                 "sensitivity_mapped_identity")) {
+  per_nucleus_export[[column]] <- as.character(per_nucleus_export[[column]])
+}
+save_table(per_nucleus_export, "12_Query_mapping_per_nucleus.csv")
+
+corrected_embedding <- t(primary_mapping$corrected_embedding)
+rownames(corrected_embedding) <- query_ids
+compact_results <- list(
+  description = paste("Microtissue nuclei (all cell types) mapped with Symphony onto the",
+                      "patient-corrected Kuppe all-cell-type reference."),
+  created = Sys.time(),
+  per_nucleus = mapping_results,
+  corrected_embedding = corrected_embedding,
+  cluster_metric = cluster_metric,
+  reference_background = reference_background,
+  reference_composition = reference_composition,
+  reference_summary = reference_summary,
+  identity_levels = identity_levels,
+  identity_colors = identity_colors,
+  treatment_colors = treatment_colors,
+  type_colors = type_colors,
+  settings = list(knn_k = knn_k, uncertain_threshold = uncertain_threshold,
+                  strict_threshold = strict_threshold,
+                  treatment_levels = treatment_levels,
+                  contrast_plan = contrast_plan,
+                  normalization = "Seurat NormalizeData, LogNormalize, scale factor 10000",
+                  query_covariates = "none"),
+  summaries = list(
+    counts_primary = mapping_counts, counts_strict = mapping_counts_strict,
+    counts_sensitivity_reference = sensitivity_counts,
+    counts_by_state_and_treatment = state_by_treatment, concordance = concordance,
+    contrasts_primary = contrasts_primary, contrasts_strict = contrasts_strict,
+    mapping_metric = mapping_metric_summary,
+    reference_agreement = agreement
+  ),
+  provenance = list(mapping_signature = mapping_signature, query_rds = query_rds,
+                    query_md5 = query_md5, reference_rds = reference_rds)
+)
+saveRDS(compact_results, results_file, compress = "gzip")
+saved <- c(results_file, mapping_cache_file)
+show_table(data.frame(file = basename(saved),
+                      size_MiB = round(file.info(saved)$size / 1024^2, 2)))
+```
+
+## 10.2. Provenance
+
+```{r provenance}
+provenance <- data.frame(
+  query_rds = query_rds, query_md5 = query_md5,
+  n_query_nuclei = nrow(mapping_results),
+  primary_reference = reference_rds[["primary"]],
+  primary_reference_signature = primary_reference$build_info$signature,
+  sensitivity_reference = reference_rds[["sensitivity"]],
+  mapping_signature = mapping_signature,
+  mapping_status = if (reuse_mapping) "Reused saved mapping" else "Mapped in this run",
+  mapping_created = as.character(mapping_raw$created),
+  knn_k = knn_k, uncertain_threshold = uncertain_threshold,
+  strict_threshold = strict_threshold,
+  Seurat = as.character(utils::packageVersion("Seurat")),
+  symphony = as.character(utils::packageVersion("symphony")),
+  uwot = as.character(utils::packageVersion("uwot")),
+  report_time = format(Sys.time(), tz = "Europe/Zurich", usetz = TRUE),
+  stringsAsFactors = FALSE
+)
+if (export_results) {
+  utils::write.csv(provenance, file.path(output_dirs[["provenance"]], "Mapping_provenance.csv"),
+                   row.names = FALSE, fileEncoding = "UTF-8")
+  writeLines(capture.output(utils::sessionInfo()),
+             file.path(output_dirs[["provenance"]], "sessionInfo.txt"))
+}
+show_table(data.frame(field = names(provenance), value = unlist(provenance[1, ]),
+                      row.names = NULL), page_length = 20L)
+```
+
+## 10.3. Session information
+
+```{r session-information}
+utils::sessionInfo()
+```
+
+# 11. Interpretation notes
+
+Read percentages together with their counts. For CMs, about two thousand
+nuclei per library make the percentages stable descriptions of each library.
+For FBs the libraries differ strongly in size, from fewer than 100 nuclei in
+CMFHM NC to several hundred in CMF TGF-beta1; in the smaller FB groups one
+nucleus moves a percentage by more than one point. None of the differences is
+a tested effect, because each condition is one pooled library.
+
+Concordant mapping (CM to Cardiomyocyte, FB to Fibroblast, Mac to Myeloid)
+supports the existing broad annotation from an independent adult tissue
+reference. Mapping to a different identity has several possible explanations
+that the mapping alone cannot distinguish: a genuine shift in expression
+programmes (for example, contractile programmes in activated fibroblasts that
+resemble mural cells), a state that the adult reference lacks (immature,
+in-vitro-derived or proliferating cells), or limited quality of individual
+nuclei. The prediction confidence, the Symphony mapping metrics and the
+cell-type heatmap help separate these possibilities. Nuclei annotated as
+*Other* (unknown or hypoxic core) have no expected counterpart; their mapped
+identities indicate which adult cardiac cell types they resemble, not what
+they are.
+
+The Kuppe reference contains a broad cycling-cell population. Proliferating
+microtissue nuclei, such as the proliferating cardiomyocytes, can map there
+because cell-cycle genes dominate their projected profile, so a mapping to
+cycling cells describes a proliferative state rather than a lineage.
+
+The macrophage contrasts compare microtissues with and without macrophages
+under the same stimulus. A difference in how CMs or FBs map between CMF and
+CMFHM is consistent with an effect of the macrophages on these cells, but with
+one library per condition it cannot be separated from other differences
+between the libraries. The same applies to the TGF-beta1 contrasts. Effects
+that point in the same direction in both contrasts of a pair (for example, the
+TGF-beta1 effect without and with macrophages) are more convincing than an
+effect seen in one contrast only.
+
+The Kuppe broad labels do not encode disease or activation state. Mapping to
+reference fibroblasts does not show whether a microtissue fibroblast resembles
+control or infarct-associated fibroblasts, and mapping to reference myeloid
+cells does not show which macrophage or monocyte state a microtissue
+macrophage resembles. These questions require the lineage-specific reports
+(`Kuppe_FB_Mapping_Symphony.Rmd`, `Kuppe_MY_Mapping_Symphony.Rmd`).
+
+# 12. References
+
+Kuppe C, Ramirez Flores RO, Li Z, et al. Spatial multi-omic map of human
+myocardial infarction. *Nature* 608, 766–777 (2022).
+<https://doi.org/10.1038/s41586-022-05060-x>
+
+Korsunsky I, Millard N, Fan J, et al. Fast, sensitive and accurate integration
+of single-cell data with Harmony. *Nature Methods* 16, 1289–1296 (2019).
+<https://doi.org/10.1038/s41592-019-0619-0>
+
+Kang JB, Nathan A, Weinand K, et al. Efficient and precise single-cell
+reference atlas mapping with Symphony. *Nature Communications* 12, 5890 (2021).
+<https://doi.org/10.1038/s41467-021-25957-x>
+
+Hao Y, Stuart T, Kowalski MH, et al. Dictionary learning for integrative,
+multimodal and scalable single-cell analysis. *Nature Biotechnology* 42,
+293–304 (2024). <https://doi.org/10.1038/s41587-023-01767-y>

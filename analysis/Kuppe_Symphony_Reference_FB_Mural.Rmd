@@ -1,0 +1,1409 @@
+---
+title: "Kuppe reference for fibroblasts, pericytes and vascular smooth muscle cells"
+subtitle: "Symphony reference with Harmony correction across patients"
+output:
+  workflowr::wflow_html:
+    toc: true
+    toc_depth: 3
+    toc_float:
+      collapsed: true
+      smooth_scroll: true
+    code_folding: hide
+---
+
+# 1. Aim and design
+
+## 1.1. Why this reference is needed
+
+In the all-cell-type mapping, part of the microtissue fibroblasts mapped to
+reference pericytes and vascular smooth muscle cells (vSMCs). The existing
+fibroblast reference (`FB_patient`) contains fibroblasts only, so a fibroblast
+mapped onto it must choose a fibroblast state even if it resembles mural cells
+more. This report builds one additional Symphony reference from all Kuppe
+fibroblasts, pericytes and vSMCs. Mapped onto it, a microtissue fibroblast can
+be assigned either a published fibroblast state or a mural cell type.
+
+## 1.2. What is reused and what is computed
+
+The new reference is built exactly like the five existing references of
+`Kuppe_Symphony_References.Rmd`. Everything that does not depend on the new
+selection of nuclei is reused:
+
+| Reused | From |
+|:--|:--|
+| Log-normalized expression, metadata and verified published states | `Kuppe_AllCellTypes_RNA_reference.rds` (no new normalization) |
+| Gene selection, PCA, Harmony, UMAP and metric settings, Harmony theta and the number of voting neighbours | Build record stored in `Kuppe_FB_patient_symphony_reference.rds` |
+| Reference-building functions | Copied unchanged from `Kuppe_Symphony_References.Rmd` |
+| Held-out patient of the validation | `Validation_leave_out_<patient>.rds` of the all-cell-type validation |
+| Integration metrics of the fibroblast-only reference | `Kuppe_FB_patient_symphony_reference.rds` (section 5.6) |
+
+The existing references are read only and never modified. Three steps have to
+be computed for the new set of nuclei, because their result depends on which
+nuclei are included: the selection of variable genes, the scaling and PCA, and
+the Harmony correction with the Symphony compression and UMAP model. Variable
+genes of fibroblasts alone, in particular, would miss the genes that separate
+fibroblasts from mural cells.
+
+## 1.3. Reference labels
+
+Fibroblasts keep their published Kuppe state. The available state files
+contain published states for fibroblasts, cardiomyocytes and myeloid cells
+only, so pericytes and vSMCs carry their broad labels. Fibroblasts without a
+published state are labelled *Fibroblast, no published state*; they remain in
+the reference and take part in the vote. The broad cell type (`celltype`) and
+the combined label (`label`) are both stored, so the mapping report can
+summarise at either level.
+
+## 1.4. Packages and functions used
+
+| Step | Package and function |
+|:--|:--|
+| Variable genes within patients | Seurat `FindVariableFeatures` (vst) per patient, then `SelectIntegrationFeatures` |
+| Scaling and PCA | Seurat `ScaleData`, `RunPCA` |
+| Correction across patients | harmony `RunHarmony` |
+| Reference compression and UMAP model | symphony `buildReferenceFromHarmonyObj` (UMAP fitted with uwot) |
+| Integration metrics | Seurat `MixingMetric`, `LocalStruct` |
+| Validation mapping | symphony `mapQuery`, `knnPredict`, `calcPerCellMappingMetric`, `calcPerClusterMappingMetric`; class `knn` for the uncorrected comparison |
+
+## 1.5. How the result is checked
+
+Section 5 shows the corrected reference by label, broad cell type, patient and
+zone, and quantifies patient mixing and the local structure kept within each
+patient. Section 6 removes one patient, rebuilds the reference without them,
+maps that patient back as a new dataset and measures how often the published
+label is recovered. Of particular interest is how often real heart
+fibroblasts are assigned to pericytes or vSMCs, which is the baseline for
+interpreting the same assignment in microtissue fibroblasts.
+
+# 2. Setup
+
+## 2.1. Packages, colours and plotting theme
+
+The packages are those of `Kuppe_Symphony_References.Rmd`. The fibroblast
+state, pericyte, vSMC and zone colours are those of the reference reports.
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE, message = FALSE, warning = TRUE, error = FALSE,
+  cache = FALSE, fig.align = "center", dpi = 150,
+  fig.width = 11, fig.height = 7, out.width = "100%"
+)
+```
+
+```{r packages-colours-theme}
+required_packages <- c(
+  "workflowr", "here", "Seurat", "SeuratObject", "Matrix", "harmony",
+  "symphony", "uwot", "class", "RhpcBLASctl", "future", "ggplot2", "ggrepel",
+  "scales", "knitr", "digest"
+)
+missing_packages <- required_packages[
+  !vapply(required_packages, requireNamespace, logical(1), quietly = TRUE)
+]
+if (length(missing_packages)) {
+  stop("Install missing packages before knitting: ",
+       paste(missing_packages, collapse = ", "))
+}
+if (utils::packageVersion("harmony") < "1.0.0") {
+  stop("This report uses the Harmony >= 1.0 interface (RunHarmony with return_object).")
+}
+if (utils::packageVersion("Seurat") < "5.0.0") stop("Seurat 5 or newer is required.")
+suppressPackageStartupMessages({
+  library(Seurat)
+  library(SeuratObject)
+  library(Matrix)
+  library(ggplot2)
+})
+analysis_seed <- 123L   # Replaced by the seed stored in the fibroblast reference (section 3.1).
+set.seed(analysis_seed)
+# Sequential evaluation, as in the other project reports.
+future::plan("sequential")
+options(future.globals.maxSize = Inf)
+
+fibroblast_label <- "Fibroblast"
+mural_labels <- c("Pericyte", "vSMCs")
+no_state_label <- "Fibroblast, no published state"
+
+# Published fibroblast state colours and broad cell-type colours of the reference reports.
+fb_state_colors <- c(Fib_0 = "#DDAA33", Myofib = "#CC79A7", Fib_SCARA5 = "#66A61E",
+                     Fib_3 = "#7570B3")
+celltype_colors <- c(Fibroblast = "#DDAA33", Pericyte = "#EE7733", vSMCs = "#CC3311")
+no_state_color <- "#BDBDBD"
+
+# Tissue zones (major_labl): control, remote, border, ischemic, fibrotic.
+zone_levels <- c("CTRL", "RZ", "BZ", "IZ", "FZ")
+zone_colors <- c(CTRL = "#009E73", RZ = "#56B4E9", BZ = "#E69F00",
+                 IZ = "#D55E00", FZ = "#7B3294")
+zone_labels <- c(CTRL = "Control", RZ = "Remote zone", BZ = "Border zone",
+                 IZ = "Ischemic zone", FZ = "Fibrotic zone")
+background_color <- "grey82"
+
+paper_theme <- function(base_size = 14) {
+  theme_classic(base_size = base_size, base_family = "sans") +
+    theme(
+      plot.title = element_text(face = "bold", size = base_size + 2,
+                                margin = margin(b = 6)),
+      plot.subtitle = element_text(size = base_size - 1, colour = "grey30",
+                                   margin = margin(b = 8)),
+      plot.caption = element_text(size = base_size - 3, colour = "grey40",
+                                  hjust = 0, margin = margin(t = 8)),
+      axis.title = element_text(size = base_size, colour = "grey10"),
+      axis.text = element_text(size = base_size - 1, colour = "grey15"),
+      strip.background = element_rect(fill = "grey95", colour = NA),
+      strip.text = element_text(face = "bold", size = base_size),
+      legend.title = element_text(face = "bold", size = base_size - 1),
+      legend.text = element_text(size = base_size - 2),
+      legend.key = element_blank(),
+      panel.spacing = grid::unit(1, "lines"),
+      plot.margin = margin(10, 14, 10, 10)
+    )
+}
+theme_set(paper_theme())
+
+# Rotate the labels of all discrete x-axes (e.g. library names) by 45 degrees,
+# so they do not overlap. Numeric axes are not affected.
+scale_x_discrete <- function(..., guide = ggplot2::guide_axis(angle = 45)) {
+  ggplot2::scale_x_discrete(..., guide = guide)
+}
+
+```
+
+## 2.2. Paths and settings
+
+Paths are built from the project root returned by `here::here()`. Large
+outputs are written outside the workflowr project, to
+`MT_Integration/output/Kuppe_reference/`, so that they are not part of the
+website repository. The new reference is saved next to the existing Symphony
+references, so the mapping reports find all of them in one folder; its figures,
+tables and validation go to the subfolder `FB_mural`. All build settings are
+read from the fibroblast reference in section 3.1 and are not set here.
+
+The new reference is rebuilt only when its nuclei, labels, settings, building
+code or package versions change; set `force_rebuild <- TRUE` to rebuild
+regardless. With `validation_patient <- NULL`, the held-out patient of the
+all-cell-type validation is used.
+
+```{r paths-settings}
+project_dir <- normalizePath(here::here(), mustWork = TRUE)
+if (!dir.exists(file.path(project_dir, "analysis"))) {
+  stop("Expected the workflowr project root containing analysis/. ",
+       "here::here() returned: ", project_dir)
+}
+# Large outputs live outside the workflowr project, so they are not pushed to GitHub:
+# /home/sopwag/Gabi_Project_Setup/MT_Integration/output
+output_root <- file.path(dirname(project_dir), "output")
+dir.create(output_root, recursive = TRUE, showWarnings = FALSE)
+output_root <- normalizePath(output_root, mustWork = TRUE)
+
+input_reference_rds <- file.path(output_root, "Kuppe_reference", "RNA_reference",
+                                 "Kuppe_AllCellTypes_RNA_reference.rds")
+reference_dir <- file.path(output_root, "Kuppe_reference", "Symphony_references")
+fb_reference_rds <- file.path(reference_dir, "Kuppe_FB_patient_symphony_reference.rds")
+for (path in c(input_reference_rds, fb_reference_rds)) {
+  if (!file.exists(path) || dir.exists(path)) {
+    stop("Required input not found: ", path,
+         ". Knit Kuppe_Tissue_Reference_Checkpoint1.Rmd and ",
+         "Kuppe_Symphony_References.Rmd first, or edit the paths.")
+  }
+}
+input_reference_rds <- normalizePath(input_reference_rds, mustWork = TRUE)
+fb_reference_rds <- normalizePath(fb_reference_rds, mustWork = TRUE)
+
+reference_id <- "FB_mural_patient"
+reference_files <- c(
+  rds = file.path(reference_dir, paste0("Kuppe_", reference_id, "_symphony_reference.rds")),
+  uwot = file.path(reference_dir, paste0("Kuppe_", reference_id, "_uwot_model"))
+)
+
+n_cores <- 4L                     # Threads for Harmony (reduced to what is available).
+run_validation <- TRUE
+validation_patient <- NULL        # NULL: patient of the all-cell-type validation.
+uncertain_threshold <- 0.5        # As in the mapping reports.
+force_rebuild <- FALSE
+rasterise_dense_points <- TRUE
+export_results <- TRUE
+
+# Harmony refuses more threads than OpenMP allows (e.g. the SLURM allocation).
+max_threads <- suppressWarnings(as.integer(RhpcBLASctl::omp_get_max_threads()))
+n_cores <- if (is.na(max_threads) || max_threads < 1L) 1L else min(n_cores, max_threads)
+
+output_dir <- file.path(reference_dir, "FB_mural")
+output_dirs <- c(
+  figures = file.path(output_dir, "figures"),
+  tables = file.path(output_dir, "tables"),
+  provenance = file.path(output_dir, "provenance")
+)
+for (directory in c(reference_dir, output_dir, output_dirs)) {
+  dir.create(directory, recursive = TRUE, showWarnings = FALSE)
+  if (!dir.exists(directory) || file.access(directory, 2) != 0L) {
+    stop("Output directory is not writable: ", directory)
+  }
+}
+cat("Project root:", project_dir, "\nOutput root:", output_root,
+    "\nRNA reference:", input_reference_rds,
+    "\nSettings from:", fb_reference_rds, "\nNew reference:", reference_files[["rds"]],
+    "\nFigures and tables:", output_dir, "\n")
+```
+
+## 2.3. Display and export helpers
+
+Figures are written as 300-dpi PNGs and PDFs. In UMAP PDFs only the point
+layers are rasterised (via ggrastr) so that text stays vector; without ggrastr
+these figures are exported as PNG only.
+
+```{r helpers}
+use_raster <- rasterise_dense_points && requireNamespace("ggrastr", quietly = TRUE)
+dense_points <- function(...) {
+  layer <- ggplot2::geom_point(...)
+  if (use_raster) ggrastr::rasterise(layer, dpi = 300) else layer
+}
+fmt_n <- function(x) scales::comma(as.numeric(x), accuracy = 1)
+fmt_pct <- function(x, digits = 1) {
+  out <- paste0(formatC(x, format = "f", digits = digits), "%")
+  out[is.na(x)] <- ""
+  out
+}
+show_table <- function(x, page_length = 10L) {
+  x <- as.data.frame(x)
+  if (!nrow(x)) return(knitr::asis_output("No entries.\n\n"))
+  if (knitr::is_html_output() && requireNamespace("DT", quietly = TRUE)) {
+    DT::datatable(x, rownames = FALSE, filter = "top", escape = TRUE,
+                  options = list(pageLength = page_length, scrollX = TRUE,
+                                 autoWidth = TRUE))
+  } else {
+    knitr::kable(utils::head(x, 60L), row.names = FALSE, digits = 2)
+  }
+}
+save_table <- function(x, filename) {
+  if (export_results) {
+    utils::write.csv(x, file.path(output_dirs[["tables"]], filename),
+                     row.names = FALSE, na = "", fileEncoding = "UTF-8")
+  }
+  invisible(x)
+}
+save_figure <- function(plot, stem, width, height, pdf = TRUE) {
+  if (export_results) {
+    ggplot2::ggsave(file.path(output_dirs[["figures"]], paste0(stem, ".png")),
+                    plot, width = width, height = height, units = "in",
+                    dpi = 300, bg = "white", limitsize = FALSE)
+    if (pdf) {
+      ggplot2::ggsave(file.path(output_dirs[["figures"]], paste0(stem, ".pdf")),
+                      plot, width = width, height = height, units = "in",
+                      device = grDevices::pdf, useDingbats = FALSE,
+                      bg = "white", limitsize = FALSE)
+    }
+  }
+  invisible(plot)
+}
+# Label each group at its member closest to the group median.
+label_positions <- function(d, group, x = "UMAP_1", y = "UMAP_2") {
+  pieces <- lapply(split(d, d[[group]], drop = TRUE), function(z) {
+    i <- which.min((z[[x]] - stats::median(z[[x]]))^2 +
+                     (z[[y]] - stats::median(z[[y]]))^2)
+    data.frame(label = as.character(z[[group]][1]),
+               UMAP_1 = z[[x]][i], UMAP_2 = z[[y]][i])
+  })
+  do.call(rbind, pieces)
+}
+cat("Rasterised PDF points:", use_raster, "\n")
+```
+
+## 2.4. Reference-building functions
+
+These three functions are copied unchanged from `Kuppe_Symphony_References.Rmd`,
+so the new reference is built with exactly the same procedure as the existing
+ones. Only the list of stored metadata columns is extended by `label`. The
+function code is part of the signature that decides whether a saved reference
+can be reused.
+
+```{r building-functions}
+reference_metadata_columns <- c("nucleus_id", "celltype", "patient", "sample",
+                                "region", "study_group", "state", "label")
+
+# Seurat: vst variable genes within each patient, combined with
+# SelectIntegrationFeatures (genes variable in the most patients first).
+select_features_within_patients <- function(object) {
+  patient <- object$patient
+  patient_n <- table(patient)
+  voting <- names(patient_n)[patient_n >= min_nuclei_per_patient]
+  if (length(voting) < 2L) {
+    stop("Fewer than two patients have at least ", min_nuclei_per_patient, " nuclei.")
+  }
+  counts <- LayerData(object, assay = "RNA", layer = "counts")
+  per_patient <- lapply(voting, function(p) {
+    FindVariableFeatures(
+      CreateSeuratObject(counts = counts[, patient == p, drop = FALSE]),
+      selection.method = "vst", nfeatures = n_features_per_patient, verbose = FALSE
+    )
+  })
+  features <- SelectIntegrationFeatures(object.list = per_patient,
+                                        nfeatures = n_features, verbose = FALSE)
+  list(features = features, patients_voting = voting,
+       patients_not_voting = setdiff(names(patient_n), voting))
+}
+
+# Seurat MixingMetric (patient and sample) and LocalStruct (patient), in the
+# uncorrected PCA and in the Harmony embedding, on a random subset of nuclei.
+integration_metrics <- function(object, harmony_embeddings, label_column) {
+  set.seed(analysis_seed)
+  cells <- if (ncol(object) > metric_nuclei) sample(colnames(object), metric_nuclei) else
+    colnames(object)
+  subset_object <- subset(object, cells = cells)
+  subset_object[["harmony"]] <- CreateDimReducObject(
+    embeddings = harmony_embeddings[colnames(subset_object), , drop = FALSE],
+    key = "harmony_", assay = "RNA"
+  )
+  dims <- seq_len(n_pcs)
+  mixing <- function(group, reduction) {
+    MixingMetric(subset_object, grouping.var = group, reduction = reduction, dims = dims,
+                 k = mixing_k, max.k = mixing_max_k, verbose = FALSE)
+  }
+  out <- data.frame(
+    nucleus_id = colnames(subset_object),
+    label = as.character(subset_object[[label_column, drop = TRUE]]),
+    patient = as.character(subset_object$patient),
+    patient_mixing_uncorrected = mixing("patient", "pca"),
+    patient_mixing_corrected = mixing("patient", "harmony"),
+    sample_mixing_uncorrected = mixing("sample", "pca"),
+    sample_mixing_corrected = mixing("sample", "harmony"),
+    local_structure_uncorrected = NA_real_,
+    local_structure_corrected = NA_real_,
+    stringsAsFactors = FALSE
+  )
+  patient_n <- table(subset_object$patient)
+  eligible <- names(patient_n)[patient_n >= local_struct_min_nuclei]
+  if (length(eligible)) {
+    local_object <- subset(subset_object,
+                           cells = colnames(subset_object)[subset_object$patient %in% eligible])
+    for (space in c("uncorrected", "corrected")) {
+      values <- LocalStruct(local_object, grouping.var = "patient",
+                            neighbors = local_struct_neighbors,
+                            reduction = if (space == "uncorrected") "pca" else "harmony",
+                            reduced.dims = dims, orig.dims = dims, verbose = FALSE)
+      for (p in names(values)) {
+        patient_cells <- colnames(local_object)[local_object$patient == p]
+        if (length(values[[p]]) != length(patient_cells)) stop("Unexpected LocalStruct output.")
+        out[[paste0("local_structure_", space)]][match(patient_cells, out$nucleus_id)] <- values[[p]]
+      }
+    }
+  }
+  out
+}
+
+# symphony 0.1.3 reads Harmony with getZorig()/getZcorr(), which harmony >= 1.0
+# replaced by the fields Z_orig/Z_corr. Same Symphony function, accessors swapped,
+# evaluated in symphony's namespace so its internal helpers are found.
+make_symphony_builder <- function() {
+  txt <- deparse(symphony::buildReferenceFromHarmonyObj)
+  txt <- gsub("harmony_obj$getZorig()", "harmony_obj$Z_orig", txt, fixed = TRUE)
+  txt <- gsub("harmony_obj$getZcorr()", "harmony_obj$Z_corr", txt, fixed = TRUE)
+  if (any(grepl("harmony_obj\\$get", txt))) {
+    stop("Unpatched Harmony accessor: ",
+         paste(grep("harmony_obj\\$get", txt, value = TRUE), collapse = " | "))
+  }
+  f <- eval(parse(text = txt))
+  environment(f) <- asNamespace("symphony")
+  f
+}
+buildReferenceFromHarmonyObj_h1 <- make_symphony_builder()
+
+
+# Seurat scaling and PCA, Harmony, then Symphony compression and UMAP model.
+build_symphony_reference <- function(object, covariates, label_column, theta,
+                                     uwot_path = NULL, do_umap = TRUE,
+                                     compute_metrics = TRUE) {
+  stopifnot(all(covariates %in% names(object[[]])),
+            all(reference_metadata_columns %in% names(object[[]])))
+  selection <- select_features_within_patients(object)
+  object <- ScaleData(object, features = selection$features, verbose = FALSE)
+  object <- RunPCA(object, features = selection$features, npcs = n_pcs,
+                   seed.use = analysis_seed, verbose = FALSE)
+  loadings <- Loadings(object, reduction = "pca")
+  genes <- rownames(loadings)
+
+  # Gene statistics that Symphony uses to scale query nuclei. The check below
+  # confirms that Symphony's scaling reproduces Seurat ScaleData exactly.
+  data_genes <- LayerData(object, assay = "RNA", layer = "data")[genes, , drop = FALSE]
+  gene_means <- Matrix::rowMeans(data_genes)
+  vargenes <- data.frame(symbol = genes, mean = unname(gene_means),
+                         stddev = unname(symphony::rowSDs(data_genes, gene_means)),
+                         stringsAsFactors = FALSE)
+  set.seed(analysis_seed)
+  check_cells <- sample(colnames(object), min(2000L, ncol(object)))
+  seurat_scaled <- as.matrix(LayerData(object, assay = "RNA",
+                                       layer = "scale.data")[genes, check_cells])
+  symphony_scaled <- symphony::scaleDataWithStats(data_genes[, check_cells, drop = FALSE],
+                                                  vargenes$mean, vargenes$stddev, 1)
+  scaling_difference <- max(abs(seurat_scaled - symphony_scaled))
+  if (!is.finite(scaling_difference) || scaling_difference > 1e-6) {
+    stop("Symphony scaling differs from Seurat ScaleData (max difference ",
+         signif(scaling_difference, 3), ").")
+  }
+  rm(data_genes, seurat_scaled, symphony_scaled)
+
+  metadata <- object[[]][, reference_metadata_columns, drop = FALSE]
+  set.seed(analysis_seed)
+  harmony_object <- harmony::RunHarmony(
+    data_mat = Embeddings(object, reduction = "pca"), meta_data = metadata,
+    vars_use = covariates, theta = rep(theta, length(covariates)),
+    sigma = harmony_sigma, nclust = harmony_clusters, max_iter = harmony_max_iter,
+    early_stop = TRUE, ncores = n_cores, return_object = TRUE, verbose = FALSE
+  )
+  reference <- buildReferenceFromHarmonyObj_h1(
+    harmony_object, metadata, vargenes, loadings, verbose = FALSE,
+    do_umap = do_umap, save_uwot_path = if (do_umap) uwot_path else NULL,
+    umap_min_dist = umap_min_dist, seed = analysis_seed
+  )
+  if (!identical(dim(reference$Z_corr), c(n_pcs, ncol(object))) ||
+      any(!is.finite(reference$Z_corr))) {
+    stop("Harmony returned an unexpected corrected embedding.")
+  }
+  reference$feature_selection <- selection
+  reference$pca_variance_explained <- object[["pca"]]@stdev^2 /
+    object[["pca"]]@misc$total.variance
+  reference$scaling_check_max_difference <- scaling_difference
+  if (compute_metrics) {
+    reference$integration_metrics <- integration_metrics(
+      object, t(reference$Z_corr), label_column
+    )
+  }
+  reference
+}
+```
+
+# 3. Reused inputs
+
+## 3.1. Settings of the existing fibroblast reference
+
+All build settings, the Harmony theta and the number of voting neighbours are
+taken from the build record of the fibroblast reference, so the new reference
+differs from it only in the nuclei it contains. Its integration metrics are
+kept for the comparison in section 5.6. The table also reports whether the
+installed package versions match those used for the existing references.
+
+```{r reuse-settings}
+fb_reference <- readRDS(fb_reference_rds)
+fb_build <- fb_reference$build_info
+needed_settings <- c("n_features", "n_features_per_patient", "min_nuclei_per_patient",
+                     "n_pcs", "harmony_sigma", "harmony_clusters", "harmony_max_iter",
+                     "umap_min_dist", "metric_nuclei", "mixing_k", "mixing_max_k",
+                     "local_struct_neighbors", "local_struct_min_nuclei", "seed")
+if (is.null(fb_build$settings) || !all(needed_settings %in% names(fb_build$settings)) ||
+    is.null(fb_build$harmony_theta) || is.null(fb_build$knn_k_recommended)) {
+  stop("The fibroblast reference lacks a complete build record. ",
+       "Rebuild it with the current Kuppe_Symphony_References.Rmd.")
+}
+build_settings <- fb_build$settings[needed_settings]
+n_features <- build_settings$n_features
+n_features_per_patient <- build_settings$n_features_per_patient
+min_nuclei_per_patient <- build_settings$min_nuclei_per_patient
+n_pcs <- build_settings$n_pcs
+harmony_sigma <- build_settings$harmony_sigma
+harmony_clusters <- build_settings$harmony_clusters
+harmony_max_iter <- build_settings$harmony_max_iter
+umap_min_dist <- build_settings$umap_min_dist
+metric_nuclei <- build_settings$metric_nuclei
+mixing_k <- build_settings$mixing_k
+mixing_max_k <- build_settings$mixing_max_k
+local_struct_neighbors <- build_settings$local_struct_neighbors
+local_struct_min_nuclei <- build_settings$local_struct_min_nuclei
+analysis_seed <- as.integer(build_settings$seed)
+set.seed(analysis_seed)
+harmony_theta <- fb_build$harmony_theta
+knn_k <- as.integer(fb_build$knn_k_recommended)
+fb_only_metrics <- fb_reference$integration_metrics
+rm(fb_reference)
+invisible(gc())
+
+package_versions <- vapply(c("Seurat", "SeuratObject", "harmony", "symphony", "uwot", "Matrix"),
+                           function(p) as.character(utils::packageVersion(p)), character(1))
+version_check <- data.frame(
+  package = names(package_versions), installed = unname(package_versions),
+  existing_references = unname(fb_build$versions[names(package_versions)]),
+  stringsAsFactors = FALSE
+)
+version_check$same <- version_check$installed == version_check$existing_references
+if (!all(version_check$same %in% TRUE)) {
+  warning("Installed package versions differ from those of the existing references; ",
+          "see the version table.")
+}
+settings_table <- data.frame(
+  setting = c(needed_settings, "harmony_theta", "knn_k"),
+  value = c(vapply(build_settings, function(x) as.character(x), character(1)),
+            as.character(harmony_theta), as.character(knn_k)),
+  stringsAsFactors = FALSE
+)
+show_table(settings_table, page_length = 20L)
+show_table(version_check)
+save_table(settings_table, "01_Reused_build_settings.csv")
+```
+
+## 3.2. Fibroblast, pericyte and vSMC nuclei
+
+The prepared RNA reference is read once. Fibroblast, pericyte and vSMC nuclei
+are kept and the full object is released immediately to free memory. Raw
+counts are used for gene selection and the existing log-normalized expression
+for scaling; nothing is normalized again. The `donor` column holds the Kuppe
+patient ID and is copied to `patient`, as in the reference build.
+
+```{r load-subset}
+input_info <- file.info(input_reference_rds)
+rna_reference <- readRDS(input_reference_rds)
+if (!inherits(rna_reference, "Seurat")) stop("The input is not a Seurat object.")
+required_fields <- c("nucleus_id", "celltype", "donor", "sample", "region", "state")
+missing_fields <- setdiff(required_fields, names(rna_reference[[]]))
+if (length(missing_fields)) stop("Missing metadata: ", paste(missing_fields, collapse = ", "))
+build_record <- rna_reference@misc$reference_build
+if (is.null(build_record) || !identical(build_record$normalization, "LogNormalize") ||
+    !isTRUE(all.equal(as.numeric(build_record$scale_factor), 10000))) {
+  stop("Expected a reference log-normalized with scale factor 10,000.")
+}
+celltypes_present <- unique(as.character(rna_reference$celltype))
+if (!all(c(fibroblast_label, mural_labels) %in% celltypes_present)) {
+  stop("Broad labels not found: ",
+       paste(setdiff(c(fibroblast_label, mural_labels), celltypes_present), collapse = ", "),
+       ". Available: ", paste(sort(celltypes_present), collapse = ", "))
+}
+nuclei <- colnames(rna_reference)[as.character(rna_reference$celltype) %in%
+                                    c(fibroblast_label, mural_labels)]
+rna_subset <- subset(rna_reference, cells = nuclei)
+rm(rna_reference)
+invisible(gc())
+
+rna_subset$patient <- as.character(rna_subset$donor)
+if (!"study_group" %in% names(rna_subset[[]])) rna_subset$study_group <- NA_character_
+celltype <- as.character(rna_subset$celltype)
+state <- as.character(rna_subset$state)
+has_state <- !is.na(state) & nzchar(trimws(state))
+rna_subset$label <- ifelse(celltype == fibroblast_label,
+                           ifelse(has_state, state, no_state_label), celltype)
+stopifnot(
+  identical(as.character(rna_subset$nucleus_id), colnames(rna_subset)),
+  !anyNA(rna_subset$patient), !anyNA(rna_subset$sample), !anyNA(rna_subset$label),
+  all(c("counts", "data") %in% Layers(rna_subset[["RNA"]]))
+)
+metadata_all <- data.frame(
+  nucleus_id = colnames(rna_subset), celltype = celltype,
+  patient = as.character(rna_subset$patient), sample = as.character(rna_subset$sample),
+  region = as.character(rna_subset$region), state = state,
+  label = as.character(rna_subset$label),
+  row.names = colnames(rna_subset), stringsAsFactors = FALSE
+)
+
+fb_states <- unique(metadata_all$label[metadata_all$celltype == fibroblast_label &
+                                         metadata_all$label != no_state_label])
+label_levels <- c(intersect(names(fb_state_colors), fb_states),
+                  sort(setdiff(fb_states, names(fb_state_colors))),
+                  mural_labels, intersect(no_state_label, metadata_all$label))
+extra_states <- setdiff(fb_states, names(fb_state_colors))
+label_colors <- c(fb_state_colors,
+                  setNames(grDevices::hcl.colors(max(1L, length(extra_states)), "Dark 3")[
+                    seq_along(extra_states)], extra_states),
+                  celltype_colors[mural_labels],
+                  setNames(no_state_color, no_state_label))[label_levels]
+celltype_levels <- c(fibroblast_label, mural_labels)
+patient_levels <- unique(metadata_all$patient)
+patient_levels <- patient_levels[order(suppressWarnings(as.numeric(gsub("\\D", "", patient_levels))),
+                                       patient_levels)]
+
+label_counts <- data.frame(
+  label = label_levels,
+  celltype = ifelse(label_levels %in% mural_labels, label_levels, fibroblast_label),
+  n_nuclei = as.integer(table(factor(metadata_all$label, levels = label_levels)))
+)
+label_counts$percent <- 100 * label_counts$n_nuclei / sum(label_counts$n_nuclei)
+label_counts$n_patients <- vapply(label_levels, function(l) {
+  length(unique(metadata_all$patient[metadata_all$label == l]))
+}, integer(1))
+cat("Mural nuclei with a state label (ignored, broad label used):",
+    sum(celltype != fibroblast_label & has_state), "\n")
+show_table(label_counts, page_length = 15L)
+save_table(label_counts, "02_Reference_label_composition.csv")
+rm(celltype, state, has_state)
+```
+
+## 3.3. Nuclei per patient
+
+vSMCs and pericytes are much rarer than fibroblasts and vary between patients.
+Gene selection is done within patients, and patients with fewer than
+`min_nuclei_per_patient` nuclei in this reference do not vote.
+
+```{r nuclei-per-patient, fig.width=11, fig.height=7.5}
+patient_counts <- as.data.frame(table(
+  patient = factor(metadata_all$patient, levels = rev(patient_levels)),
+  label = factor(metadata_all$label, levels = label_levels)
+), responseName = "n_nuclei")
+p_patients <- ggplot(patient_counts, aes(n_nuclei, patient, fill = label)) +
+  geom_col(width = 0.75) +
+  scale_fill_manual(values = label_colors, breaks = label_levels, name = "Reference label") +
+  scale_x_continuous(labels = scales::label_comma(), expand = expansion(mult = c(0, 0.03))) +
+  labs(title = "Fibroblast, pericyte and vSMC nuclei per patient",
+       x = "Nuclei", y = "Patient",
+       caption = "Fibroblasts by published state; pericytes and vSMCs by broad label.")
+print(p_patients)
+save_figure(p_patients, "01_Nuclei_per_patient", 11, 7.5)
+save_table(patient_counts, "03_Nuclei_per_patient_and_label.csv")
+```
+
+# 4. Build the reference
+
+## 4.1. Procedure
+
+The procedure is that of `Kuppe_Symphony_References.Rmd` (its sections 4.1 and
+4.2). Variable genes are found within each patient with Seurat
+`FindVariableFeatures` (vst) and combined with `SelectIntegrationFeatures`.
+Seurat `ScaleData` and `RunPCA` follow, and Harmony (`RunHarmony`) corrects the
+PCs across patients with the reused theta. Symphony
+`buildReferenceFromHarmonyObj` stores the gene statistics, loadings, corrected
+embedding, cluster centroids and correction terms, and fits the UMAP model.
+The build stops if Symphony's scaling of reference nuclei differs from Seurat
+`ScaleData`.
+
+Patient is the only Harmony covariate, as in the fibroblast reference, so that
+zone-associated states such as myofibroblasts are not mixed away.
+
+## 4.2. Build or reuse
+
+The reference is saved as soon as it is built. Its UMAP model file sits next
+to it, and the reference stores the absolute path of that file; **move both
+files together, and rebuild if the `MT_Integration/output/` folder moves**.
+
+```{r build-reference}
+building_code <- lapply(list(select_features_within_patients, integration_metrics,
+                             build_symphony_reference), function(f) deparse(body(f)))
+covariates <- "patient"
+reference_signature <- function(id, nuclei, labels) {
+  digest::digest(list(
+    id = id, input = list(path = input_reference_rds, bytes = input_info$size,
+                          mtime = as.numeric(input_info$mtime)),
+    nuclei = digest::digest(nuclei), labels = digest::digest(labels),
+    covariates = covariates, theta = harmony_theta, settings = build_settings,
+    code = building_code, metadata_columns = reference_metadata_columns,
+    versions = package_versions
+  ), algo = "xxhash64")
+}
+signature <- reference_signature(reference_id, metadata_all$nucleus_id, metadata_all$label)
+
+reference <- NULL
+if (!force_rebuild && all(file.exists(reference_files))) {
+  old <- tryCatch(readRDS(reference_files[["rds"]]), error = function(e) NULL)
+  if (!is.null(old) && identical(old$build_info$signature, signature) &&
+      identical(old$save_uwot_path, reference_files[["uwot"]])) {
+    reference <- old
+  }
+  rm(old)
+}
+status <- "Reused"
+if (is.null(reference)) {
+  status <- "Built"
+  start <- Sys.time()
+  reference <- build_symphony_reference(rna_subset, covariates, "label", harmony_theta,
+                                        uwot_path = reference_files[["uwot"]])
+  reference$build_info <- list(
+    id = reference_id, lineage = paste(c(fibroblast_label, mural_labels), collapse = " + "),
+    covariates = covariates, harmony_theta = harmony_theta, label_column = "label",
+    signature = signature, created = Sys.time(),
+    runtime_minutes = as.numeric(difftime(Sys.time(), start, units = "mins")),
+    source = input_reference_rds, settings_from = fb_reference_rds,
+    normalization = "Seurat NormalizeData, LogNormalize, scale factor 10000",
+    settings = build_settings, versions = package_versions,
+    knn_k_recommended = knn_k
+  )
+  temporary <- tempfile(pattern = ".symphony_", tmpdir = reference_dir, fileext = ".rds")
+  saveRDS(reference, temporary, compress = "gzip")
+  if (!file.rename(temporary, reference_files[["rds"]])) {
+    unlink(temporary)
+    stop("Could not save ", reference_files[["rds"]])
+  }
+}
+build_summary <- data.frame(
+  reference = reference_id, status = status, covariates = covariates,
+  theta = harmony_theta, nuclei = ncol(reference$Z_corr), genes = nrow(reference$vargenes),
+  patients_voting = length(reference$feature_selection$patients_voting),
+  patients_not_voting = paste(reference$feature_selection$patients_not_voting, collapse = ", "),
+  variance_explained_30PCs_percent = round(100 * sum(reference$pca_variance_explained), 1),
+  patient_mixing_uncorrected = stats::median(reference$integration_metrics$patient_mixing_uncorrected),
+  patient_mixing_corrected = stats::median(reference$integration_metrics$patient_mixing_corrected),
+  scaling_check_max_difference = signif(reference$scaling_check_max_difference, 2),
+  runtime_minutes = round(reference$build_info$runtime_minutes, 1),
+  stringsAsFactors = FALSE
+)
+show_table(build_summary)
+save_table(build_summary, "04_Reference_build_summary.csv")
+```
+
+# 5. The fibroblast and mural cell reference
+
+```{r umap-data}
+reference_umap <- data.frame(reference$meta_data,
+                             UMAP_1 = reference$umap$embedding[, 1],
+                             UMAP_2 = reference$umap$embedding[, 2],
+                             stringsAsFactors = FALSE)
+set.seed(analysis_seed)
+reference_umap <- reference_umap[sample.int(nrow(reference_umap)), , drop = FALSE]
+# Fibroblasts without a published state are drawn first, so they do not hide the others.
+reference_umap <- reference_umap[order(reference_umap$label != no_state_label), , drop = FALSE]
+
+plot_labelled_umap <- function(d, colour_column, levels, colors, title, legend_title,
+                               caption = NULL, unlabelled = character()) {
+  d[[colour_column]] <- factor(d[[colour_column]], levels = levels)
+  counts <- table(d[[colour_column]])
+  legend <- setNames(paste0(levels, " (n = ", fmt_n(counts[levels]), ")"), levels)
+  centres <- label_positions(d[!as.character(d[[colour_column]]) %in% unlabelled, ],
+                             colour_column)
+  ggplot(d, aes(UMAP_1, UMAP_2, colour = .data[[colour_column]])) +
+    dense_points(size = 0.2, alpha = 0.6, shape = 16, stroke = 0) +
+    ggrepel::geom_label_repel(
+      data = centres, aes(UMAP_1, UMAP_2, label = label), inherit.aes = FALSE,
+      size = 4.4, fontface = "bold", colour = "grey10",
+      fill = scales::alpha("white", 0.85), label.size = 0.25,
+      box.padding = 0.6, min.segment.length = 0, segment.colour = "grey30",
+      max.overlaps = Inf, seed = analysis_seed
+    ) +
+    scale_colour_manual(values = colors[levels], breaks = levels, labels = legend,
+                        drop = FALSE) +
+    guides(colour = guide_legend(override.aes = list(size = 4, alpha = 1), ncol = 1)) +
+    coord_equal() +
+    labs(title = title, x = "Reference UMAP 1", y = "Reference UMAP 2",
+         colour = legend_title, caption = caption)
+}
+```
+
+## 5.1. Published fibroblast states, pericytes and vSMCs
+
+This is the embedding onto which the microtissue fibroblasts will be
+projected. Labels sit on the member of each group nearest to its median
+position.
+
+```{r labelled-umap, fig.width=11.5, fig.height=8.5}
+p_labels <- plot_labelled_umap(
+  reference_umap, "label", label_levels, label_colors,
+  "Kuppe fibroblast and mural cell reference", "Reference label",
+  caption = paste0(fmt_n(nrow(reference_umap)), " nuclei from ",
+                   length(unique(reference_umap$patient)),
+                   " patients. Harmony covariate: patient. Kuppe et al., Nature 2022."),
+  unlabelled = no_state_label
+)
+print(p_labels)
+save_figure(p_labels, "02_Reference_UMAP_labels", 11.5, 8.5, pdf = use_raster)
+```
+
+## 5.2. Broad cell types
+
+The same embedding coloured by published broad cell type. Fibroblasts and
+mural cells should occupy separate regions, with any transitions between them
+visible as contact zones.
+
+```{r celltype-umap, fig.width=11, fig.height=8.5}
+p_celltypes <- plot_labelled_umap(
+  reference_umap, "celltype", celltype_levels, celltype_colors,
+  "Broad cell types in the fibroblast and mural cell reference", "Broad cell type"
+)
+print(p_celltypes)
+save_figure(p_celltypes, "03_Reference_UMAP_celltypes", 11, 8.5, pdf = use_raster)
+```
+
+## 5.3. Each patient on the corrected reference
+
+Each panel shows all reference nuclei in grey and one patient's nuclei coloured
+by label. After a successful correction, each patient's nuclei fall onto the
+shared regions of their labels instead of forming separate islands.
+
+```{r patient-panels, fig.width=14, fig.height=2.2 + 2.9 * ceiling(length(patient_levels) / 5)}
+patient_panel_height <- 2.2 + 2.9 * ceiling(length(patient_levels) / 5)
+set.seed(analysis_seed)
+background <- reference_umap[sample.int(nrow(reference_umap), min(nrow(reference_umap), 50000L)),
+                             c("UMAP_1", "UMAP_2")]
+panel_data <- reference_umap
+panel_data$patient <- factor(panel_data$patient, levels = patient_levels)
+panel_data$label <- factor(panel_data$label, levels = label_levels)
+p_patient_panels <- ggplot() +
+  dense_points(data = background, mapping = aes(UMAP_1, UMAP_2),
+               colour = background_color, size = 0.08, alpha = 0.5, shape = 16, stroke = 0) +
+  dense_points(data = panel_data, mapping = aes(UMAP_1, UMAP_2, colour = label),
+               size = 0.18, alpha = 0.8, shape = 16, stroke = 0) +
+  facet_wrap(~ patient, ncol = 5) +
+  scale_colour_manual(values = label_colors, breaks = label_levels, drop = FALSE) +
+  guides(colour = guide_legend(override.aes = list(size = 4, alpha = 1))) +
+  coord_equal() +
+  labs(title = "Nuclei of each patient on the corrected reference",
+       x = NULL, y = NULL, colour = "Reference label") +
+  paper_theme(13) +
+  theme(axis.text = element_blank(), axis.ticks = element_blank(), axis.line = element_blank(),
+        panel.border = element_rect(colour = "grey85", fill = NA, linewidth = 0.4),
+        legend.position = "bottom")
+print(p_patient_panels)
+save_figure(p_patient_panels, "04_Reference_patient_panels", 14, patient_panel_height,
+            pdf = use_raster)
+```
+
+## 5.4. Tissue zones
+
+Zones are not a Harmony covariate, so zone-associated differences within a
+patient, such as the expansion of myofibroblasts in infarct zones, are
+preserved.
+
+```{r zone-umap, fig.width=11, fig.height=8.5}
+zone_data <- reference_umap
+observed_zones <- c(intersect(zone_levels, zone_data$region),
+                    sort(setdiff(unique(zone_data$region), zone_levels)))
+extra_zones <- setdiff(observed_zones, zone_levels)
+zone_palette <- c(zone_colors, setNames(grDevices::hcl.colors(max(1L, length(extra_zones)),
+                                                              "Set 2")[seq_along(extra_zones)],
+                                        extra_zones))
+zone_names <- c(zone_labels, setNames(extra_zones, extra_zones))
+zone_data$region <- factor(zone_data$region, levels = observed_zones)
+p_zones <- ggplot(zone_data, aes(UMAP_1, UMAP_2, colour = region)) +
+  dense_points(size = 0.2, alpha = 0.6, shape = 16, stroke = 0) +
+  scale_colour_manual(values = zone_palette[observed_zones], breaks = observed_zones,
+                      labels = zone_names[observed_zones]) +
+  guides(colour = guide_legend(override.aes = list(size = 4, alpha = 1))) +
+  coord_equal() +
+  labs(title = "Tissue zones on the fibroblast and mural cell reference",
+       x = "Reference UMAP 1", y = "Reference UMAP 2", colour = "Zone")
+print(p_zones)
+save_figure(p_zones, "05_Reference_UMAP_zones", 11, 8.5, pdf = use_raster)
+```
+
+## 5.5. Patient mixing and local structure
+
+The metrics are those of the reference build, computed in the 30-dimensional
+spaces used for mapping, before (uncorrected PCs) and after Harmony, on a
+random subset of nuclei. **Patient mixing** (Seurat `MixingMetric`): for each
+nucleus, the median over patients of the rank of the fifth neighbour from that
+patient among its 300 nearest neighbours; lower values mean that many patients
+are represented close to the nucleus. **Local structure kept** (Seurat
+`LocalStruct`): the fraction of each nucleus's 100 nearest neighbours within
+its own patient's PCA that it keeps in the tested embedding; a marked drop
+after correction would indicate over-correction. Because the median of the
+mixing metric runs over all patients, a label that some patients lack keeps a
+higher value even when it is well mixed, so the change from before to after
+correction is more informative than the absolute value.
+
+Open circles show the uncorrected and filled symbols the corrected embedding.
+
+```{r metric-functions}
+metric_titles <- c(
+  patient_mixing = "Patient mixing\n(MixingMetric; lower = more mixed)",
+  local_structure = "Local structure kept\n(LocalStruct; higher = more kept)"
+)
+embedding_colors <- c(Uncorrected = "#9E9E9E", Corrected = "#B2182B",
+                      "Fibroblasts only" = "#DDAA33",
+                      "Fibroblasts with mural cells" = "#B2182B")
+embedding_shapes <- c(Uncorrected = 21, Corrected = 16, "Fibroblasts only" = 17,
+                      "Fibroblasts with mural cells" = 16)
+embedding_sizes <- c(Uncorrected = 4.4, Corrected = 3.2, "Fibroblasts only" = 3.2,
+                     "Fibroblasts with mural cells" = 3.2)
+
+# Median of each metric per label for one embedding of one reference.
+median_by_label <- function(metrics, suffix, embedding, metric_ids) {
+  do.call(rbind, lapply(metric_ids, function(m) {
+    values <- metrics[[paste0(m, "_", suffix)]]
+    ok <- !is.na(metrics$label) & !is.na(values)
+    if (!any(ok)) return(NULL)
+    med <- tapply(values[ok], metrics$label[ok], stats::median)
+    n <- tapply(values[ok], metrics$label[ok], length)
+    data.frame(label = names(med), embedding = embedding, metric = m,
+               median = as.numeric(med), n_nuclei = as.integer(n[names(med)]),
+               stringsAsFactors = FALSE)
+  }))
+}
+
+plot_integration <- function(summary, levels, metric_ids, title, embeddings, legend_title) {
+  d <- summary[summary$label %in% levels, , drop = FALSE]
+  d$label <- factor(d$label, levels = rev(levels))
+  d$embedding <- factor(d$embedding, levels = embeddings)
+  d$metric <- factor(d$metric, levels = metric_ids, labels = metric_titles[metric_ids])
+  d <- d[order(d$embedding), , drop = FALSE]
+  axis_range <- do.call(rbind, lapply(metric_ids, function(m) data.frame(
+    metric = factor(metric_titles[[m]], levels = levels(d$metric)),
+    median = if (m == "local_structure") c(0, 1) else c(0, mixing_max_k),
+    label = d$label[1]
+  )))
+  ggplot(d, aes(median, label)) +
+    scale_y_discrete(limits = levels(d$label)) +
+    geom_line(aes(group = label), colour = "grey75", linewidth = 0.8) +
+    geom_point(aes(colour = embedding, shape = embedding, size = embedding), stroke = 1.1) +
+    geom_blank(data = axis_range) +
+    facet_wrap(~ metric, nrow = 1, scales = "free_x") +
+    scale_colour_manual(values = embedding_colors[embeddings], name = legend_title) +
+    scale_shape_manual(values = embedding_shapes[embeddings], name = legend_title) +
+    scale_size_manual(values = embedding_sizes[embeddings], name = legend_title) +
+    labs(title = title, x = "Median over nuclei", y = NULL,
+         caption = paste0("Seurat MixingMetric (k = ", mixing_k, ", max.k = ", mixing_max_k,
+                          ") and LocalStruct (", local_struct_neighbors,
+                          " neighbours); random subset of up to ", fmt_n(metric_nuclei),
+                          " nuclei; ", n_pcs, " dimensions.")) +
+    theme(legend.position = "top", legend.justification = "left",
+          strip.text = element_text(size = 12),
+          panel.grid.major.y = element_line(colour = "grey93", linewidth = 0.3))
+}
+```
+
+```{r integration-metrics, fig.width=13, fig.height=6.5}
+metric_ids <- c("patient_mixing", "local_structure")
+integration_summary <- rbind(
+  median_by_label(reference$integration_metrics, "uncorrected", "Uncorrected", metric_ids),
+  median_by_label(reference$integration_metrics, "corrected", "Corrected", metric_ids)
+)
+p_metrics <- plot_integration(integration_summary, setdiff(label_levels, no_state_label),
+                              metric_ids, "Patient mixing and local structure",
+                              c("Uncorrected", "Corrected"), "Embedding")
+print(p_metrics)
+save_figure(p_metrics, "06_Patient_mixing_and_local_structure", 13, 6.5)
+save_table(integration_summary, "05_Integration_metrics.csv")
+show_table(integration_summary, page_length = 12L)
+```
+
+## 5.6. Additional: fibroblast states with and without mural cells
+
+**Additional figure.** The corrected embeddings of the fibroblast-only
+reference and of the new reference are compared for the published fibroblast
+states, using the metrics stored in the fibroblast-only reference (no
+recomputation). Similar values mean that adding pericytes and vSMCs neither
+weakens patient mixing nor costs fibroblast-state structure. Clearly lower
+local structure in the new reference would favour the fibroblast-only
+reference for mapping fibroblast states. The two subsets of nuclei for the
+metrics were drawn independently, so small differences are expected. Local
+structure is computed only for patients with at least
+`local_struct_min_nuclei` nuclei in a subset; a missing symbol means that no
+patient qualified in that reference.
+
+```{r compare-fb-only, fig.width=13, fig.height=5.5}
+if (is.null(fb_only_metrics)) {
+  cat("The fibroblast-only reference has no stored metrics; this comparison is skipped.\n")
+  comparison_summary <- NULL
+} else {
+  comparison_summary <- rbind(
+    median_by_label(fb_only_metrics, "corrected", "Fibroblasts only", metric_ids),
+    median_by_label(reference$integration_metrics, "corrected", "Fibroblasts with mural cells",
+                    metric_ids)
+  )
+  shown_states <- intersect(label_levels, fb_states)
+  p_comparison <- plot_integration(comparison_summary, shown_states, metric_ids,
+                                   "Fibroblast states in the two corrected references",
+                                   c("Fibroblasts only", "Fibroblasts with mural cells"),
+                                   "Reference")
+  print(p_comparison)
+  save_figure(p_comparison, "07_Additional_FB_states_with_and_without_mural_cells", 13, 5.5)
+  save_table(comparison_summary, "06_Additional_FB_only_versus_FB_mural_metrics.csv")
+}
+```
+
+# 6. Leave-one-patient-out validation
+
+## 6.1. Design
+
+One patient is removed completely, the reference is rebuilt from the remaining
+patients with the same procedure, and the removed patient's nuclei are mapped
+exactly as microtissue nuclei will be: `symphony::mapQuery` on log-normalized
+expression without query covariates, then `symphony::knnPredict` with the
+same number of voting neighbours. The share of those neighbours carrying the
+winning label is the confidence. The same nuclei are also classified in the
+uncorrected PCA space of that reference with the same vote (`class::knn`, the
+function `knnPredict` calls internally), which shows what patient correction
+changes for a new heart. The two Symphony mapping metrics are calculated for
+the held-out nuclei and serve as the tissue range for the microtissue
+fibroblasts.
+
+The held-out patient is the one of the all-cell-type validation, so both
+benchmarks describe the same heart. If that validation is not available, the
+patient is chosen with the same rule: among patients with at least 50 nuclei
+of each of fibroblasts, pericytes and vSMCs, the one with the median total
+number of nuclei.
+
+```{r validation}
+validation <- NULL
+validation_source <- NA_character_
+if (run_validation) {
+  type_counts <- table(metadata_all$patient, metadata_all$celltype)[, celltype_levels, drop = FALSE]
+  if (!is.null(validation_patient)) {
+    validation_source <- "Set in section 2.2"
+  } else {
+    main_validation <- list.files(reference_dir, pattern = "^Validation_leave_out_.+\\.rds$",
+                                  full.names = TRUE)
+    if (length(main_validation) == 1L) {
+      validation_patient <- readRDS(main_validation)$patient
+      validation_source <- "Held-out patient of the all-cell-type validation"
+    } else {
+      eligible <- rownames(type_counts)[apply(type_counts >= 50, 1, all)]
+      if (!length(eligible)) stop("No patient has 50 nuclei of each type; set validation_patient.")
+      totals <- sort(rowSums(type_counts[eligible, , drop = FALSE]))
+      validation_patient <- names(totals)[ceiling(length(totals) / 2)]
+      validation_source <- "Chosen by rule (median total nuclei)"
+    }
+  }
+  if (!validation_patient %in% metadata_all$patient) {
+    stop("Validation patient ", validation_patient, " has no nuclei in this reference.")
+  }
+  heldout <- metadata_all$patient == validation_patient
+  validation_file <- file.path(output_dir, paste0("Validation_FB_mural_leave_out_",
+                                                  validation_patient, ".rds"))
+  validation_signature <- digest::digest(list(
+    reference = reference_signature("validation", metadata_all$nucleus_id[!heldout],
+                                    metadata_all$label[!heldout]),
+    patient = validation_patient, knn_k = knn_k,
+    metrics = "calcPerCellMappingMetric, calcPerClusterMappingMetric by label"
+  ), algo = "xxhash64")
+  if (!force_rebuild && file.exists(validation_file)) {
+    old <- tryCatch(readRDS(validation_file), error = function(e) NULL)
+    if (!is.null(old) && identical(old$signature, validation_signature)) validation <- old
+    rm(old)
+  }
+  if (is.null(validation)) {
+    lodo_reference <- build_symphony_reference(
+      subset(rna_subset, cells = metadata_all$nucleus_id[!heldout]), covariates, "label",
+      harmony_theta, do_umap = FALSE, compute_metrics = FALSE
+    )
+    reference_labels <- factor(lodo_reference$meta_data$label)
+    query <- symphony::mapQuery(
+      LayerData(rna_subset, assay = "RNA", layer = "data")[, heldout, drop = FALSE],
+      metadata_all[heldout, , drop = FALSE],
+      lodo_reference, vars = NULL, verbose = FALSE, do_normalize = FALSE, do_umap = FALSE
+    )
+    query <- symphony::knnPredict(query, lodo_reference, reference_labels, k = knn_k,
+                                  save_as = "predicted", confidence = TRUE,
+                                  seed = analysis_seed)
+    set.seed(analysis_seed)
+    uncorrected <- class::knn(t(lodo_reference$Z_orig), t(query$Zq_pca), reference_labels,
+                              k = knn_k, prob = TRUE)
+    mapping_metric <- symphony::calcPerCellMappingMetric(lodo_reference, query)
+    label_metric <- suppressMessages(symphony::calcPerClusterMappingMetric(
+      lodo_reference, query, query_cluster_labels = metadata_all$label[heldout]
+    ))
+    validation <- list(
+      signature = validation_signature, patient = validation_patient,
+      results = data.frame(
+        nucleus_id = metadata_all$nucleus_id[heldout],
+        published = metadata_all$label[heldout],
+        published_celltype = metadata_all$celltype[heldout],
+        corrected_prediction = as.character(query$meta_data$predicted),
+        corrected_confidence = as.numeric(query$meta_data$predicted_prob),
+        uncorrected_prediction = as.character(uncorrected),
+        uncorrected_confidence = as.numeric(attr(uncorrected, "prob")),
+        mapping_metric = as.numeric(mapping_metric),
+        stringsAsFactors = FALSE
+      ),
+      label_metric = label_metric
+    )
+    saveRDS(validation, validation_file, compress = "gzip")
+    rm(lodo_reference, query, uncorrected, mapping_metric, label_metric)
+    invisible(gc())
+  }
+  heldout_counts <- data.frame(celltype = celltype_levels,
+                               n_nuclei = as.integer(type_counts[validation_patient, celltype_levels]))
+  cat(paste0("Held-out patient: ", validation$patient, " (", validation_source, "), ",
+             fmt_n(nrow(validation$results)), " nuclei.\n"))
+  show_table(heldout_counts)
+} else {
+  cat("Validation not run (run_validation = FALSE).\n")
+}
+```
+
+## 6.2. Recovery of the published labels
+
+Accuracy is the percentage of the held-out patient's nuclei whose predicted
+label equals their published label. Labels with fewer than 20 held-out nuclei
+are shown in the table but not in the plot, because a few nuclei give unstable
+percentages.
+
+```{r validation-accuracy, fig.width=12, fig.height=6.5}
+accuracy <- NULL
+if (!is.null(validation)) {
+  v <- validation$results
+  accuracy <- do.call(rbind, lapply(split(v, v$published), function(z) data.frame(
+    published = z$published[1], n_nuclei = nrow(z),
+    corrected_accuracy_percent = 100 * mean(z$corrected_prediction == z$published),
+    uncorrected_accuracy_percent = 100 * mean(z$uncorrected_prediction == z$published),
+    corrected_low_confidence_percent = 100 * mean(z$corrected_confidence < uncertain_threshold),
+    corrected_median_confidence = stats::median(z$corrected_confidence),
+    stringsAsFactors = FALSE
+  )))
+  accuracy <- accuracy[order(match(accuracy$published, label_levels)), ]
+  rownames(accuracy) <- NULL
+  show_table(accuracy, page_length = 15L)
+  save_table(accuracy, "07_Validation_label_accuracy.csv")
+
+  plotted <- accuracy[accuracy$n_nuclei >= 20, , drop = FALSE]
+  if (nrow(plotted)) {
+    accuracy_long <- rbind(
+      data.frame(published = plotted$published, n = plotted$n_nuclei, embedding = "Corrected",
+                 value = plotted$corrected_accuracy_percent),
+      data.frame(published = plotted$published, n = plotted$n_nuclei, embedding = "Uncorrected",
+                 value = plotted$uncorrected_accuracy_percent)
+    )
+    accuracy_long$published <- factor(accuracy_long$published,
+                                      levels = rev(intersect(label_levels, plotted$published)))
+    accuracy_long$embedding <- factor(accuracy_long$embedding,
+                                      levels = c("Uncorrected", "Corrected"))
+    p_accuracy <- ggplot(accuracy_long, aes(value, published, fill = embedding)) +
+      geom_col(position = position_dodge(width = 0.8), width = 0.75) +
+      geom_text(aes(label = fmt_pct(value)), position = position_dodge(width = 0.8),
+                hjust = -0.1, size = 3.9) +
+      scale_fill_manual(values = embedding_colors[c("Corrected", "Uncorrected")],
+                        breaks = c("Corrected", "Uncorrected"), name = "Embedding") +
+      scale_x_continuous(breaks = seq(0, 100, 25), labels = function(x) paste0(x, "%"),
+                         expand = expansion(mult = c(0, 0))) +
+      scale_y_discrete(labels = function(x) paste0(x, " (n = ",
+        fmt_n(plotted$n_nuclei[match(x, plotted$published)]), ")")) +
+      coord_cartesian(xlim = c(0, 118), clip = "off") +
+      labs(title = paste0("Held-out patient ", validation$patient,
+                          ": recovery of the published labels"),
+           x = "Nuclei assigned their published label (%)", y = NULL,
+           caption = paste0(knn_k, " nearest reference nuclei vote; reference rebuilt without ",
+                            "this patient.")) +
+      theme(legend.position = "top", legend.justification = "left")
+    print(p_accuracy)
+    save_figure(p_accuracy, "08_Validation_label_accuracy", 12, 6.5)
+  }
+}
+```
+
+## 6.3. Where misassigned nuclei go
+
+Rows are the published labels of the held-out patient and columns the labels
+predicted in the corrected reference; each row sums to 100%. The column
+*Uncertain* collects nuclei with a confidence below `r uncertain_threshold`,
+as in the mapping reports.
+
+```{r validation-confusion, fig.width=12, fig.height=7.5}
+if (!is.null(validation)) {
+  v <- validation$results
+  predicted <- ifelse(v$corrected_confidence < uncertain_threshold, "Uncertain",
+                      v$corrected_prediction)
+  column_levels <- c(label_levels, "Uncertain")
+  confusion <- as.data.frame(table(
+    published = factor(v$published, levels = label_levels),
+    predicted = factor(predicted, levels = column_levels)
+  ), responseName = "n_nuclei")
+  confusion$row_total <- ave(confusion$n_nuclei, confusion$published, FUN = sum)
+  confusion <- confusion[confusion$row_total > 0, , drop = FALSE]
+  confusion$percent <- 100 * confusion$n_nuclei / confusion$row_total
+  confusion$row_label <- factor(
+    paste0(confusion$published, " (n = ", fmt_n(confusion$row_total), ")"),
+    levels = rev(unique(paste0(confusion$published, " (n = ", fmt_n(confusion$row_total), ")")))
+  )
+  confusion$label <- ifelse(confusion$n_nuclei > 0,
+                            paste0(fmt_pct(confusion$percent), "\n(", fmt_n(confusion$n_nuclei), ")"),
+                            "")
+  confusion$label_colour <- ifelse(confusion$percent > 55, "white", "grey10")
+  p_confusion <- ggplot(confusion, aes(predicted, row_label, fill = percent)) +
+    geom_tile(colour = "white", linewidth = 0.8) +
+    geom_text(aes(label = label, colour = label_colour), size = 3.5, lineheight = 0.9) +
+    scale_fill_gradient(low = "#F7FBFF", high = "#08519C", limits = c(0, 100),
+                        name = "Row\npercentage") +
+    scale_colour_identity() +
+    scale_x_discrete(position = "top") +
+    labs(title = "Published versus predicted label (held-out patient)",
+         x = "Predicted in the corrected reference", y = "Published label") +
+    theme(axis.text.x.top = element_text(angle = 35, hjust = 0, vjust = 0),
+          axis.line = element_blank(), axis.ticks = element_blank())
+  print(p_confusion)
+  save_figure(p_confusion, "09_Validation_confusion", 12, 7.5)
+  save_table(confusion[, c("published", "predicted", "n_nuclei", "row_total", "percent")],
+             "08_Validation_confusion.csv")
+}
+```
+
+## 6.4. Fibroblasts, pericytes and vSMCs at the broad level
+
+The same comparison with fibroblast states merged into *Fibroblast*. The
+percentage of real heart fibroblasts assigned to pericytes or vSMCs is the
+baseline against which the same assignment of microtissue fibroblasts should
+be read.
+
+```{r validation-broad, fig.width=9.5, fig.height=5}
+broad_confusion <- NULL
+if (!is.null(validation)) {
+  v <- validation$results
+  predicted_broad <- ifelse(v$corrected_prediction %in% mural_labels, v$corrected_prediction,
+                            fibroblast_label)
+  predicted_broad[v$corrected_confidence < uncertain_threshold] <- "Uncertain"
+  broad_confusion <- as.data.frame(table(
+    published = factor(v$published_celltype, levels = celltype_levels),
+    predicted = factor(predicted_broad, levels = c(celltype_levels, "Uncertain"))
+  ), responseName = "n_nuclei")
+  broad_confusion$row_total <- ave(broad_confusion$n_nuclei, broad_confusion$published, FUN = sum)
+  broad_confusion <- broad_confusion[broad_confusion$row_total > 0, , drop = FALSE]
+  broad_confusion$percent <- 100 * broad_confusion$n_nuclei / broad_confusion$row_total
+  broad_confusion$row_label <- factor(
+    paste0(broad_confusion$published, " (n = ", fmt_n(broad_confusion$row_total), ")"),
+    levels = rev(unique(paste0(broad_confusion$published, " (n = ",
+                               fmt_n(broad_confusion$row_total), ")")))
+  )
+  broad_confusion$label <- ifelse(broad_confusion$n_nuclei > 0,
+                                  paste0(fmt_pct(broad_confusion$percent), "\n(",
+                                         fmt_n(broad_confusion$n_nuclei), ")"), "")
+  broad_confusion$label_colour <- ifelse(broad_confusion$percent > 55, "white", "grey10")
+  p_broad <- ggplot(broad_confusion, aes(predicted, row_label, fill = percent)) +
+    geom_tile(colour = "white", linewidth = 0.8) +
+    geom_text(aes(label = label, colour = label_colour), size = 4.2, lineheight = 0.9) +
+    scale_fill_gradient(low = "#F7FBFF", high = "#08519C", limits = c(0, 100),
+                        name = "Row\npercentage") +
+    scale_colour_identity() +
+    scale_x_discrete(position = "top") +
+    labs(title = "Broad cell types of the held-out patient",
+         x = "Predicted broad type", y = "Published broad type") +
+    theme(axis.line = element_blank(), axis.ticks = element_blank())
+  print(p_broad)
+  save_figure(p_broad, "10_Validation_broad_confusion", 9.5, 5)
+  save_table(broad_confusion[, c("published", "predicted", "n_nuclei", "row_total", "percent")],
+             "09_Validation_broad_confusion.csv")
+}
+```
+
+## 6.5. Mapping metrics of real heart nuclei
+
+These are the Symphony mapping metrics used in the mapping reports, calculated
+for the held-out nuclei. They show what values real heart fibroblasts,
+pericytes and vSMCs reach when mapped as a new dataset; lower values mean
+better represented. The **per-cell metric** is the Mahalanobis distance of a
+nucleus from the reference clusters it is assigned to, averaged by its cluster
+membership. The **per-label score** is Symphony's per-cluster metric for each
+published label of the held-out patient; labels with fewer than twice as many
+nuclei as PCs receive no value. Labels with fewer than 20 held-out nuclei are
+omitted from the plot.
+
+```{r validation-benchmark, fig.width=12, fig.height=6.5}
+benchmark <- NULL
+if (!is.null(validation)) {
+  v <- validation$results
+  benchmark <- do.call(rbind, lapply(split(v, v$published), function(z) data.frame(
+    published = z$published[1], n_nuclei = nrow(z),
+    median_mapping_metric = stats::median(z$mapping_metric),
+    q25_mapping_metric = unname(stats::quantile(z$mapping_metric, 0.25)),
+    q75_mapping_metric = unname(stats::quantile(z$mapping_metric, 0.75)),
+    q95_mapping_metric = unname(stats::quantile(z$mapping_metric, 0.95)),
+    stringsAsFactors = FALSE
+  )))
+  benchmark$label_distance_score <- validation$label_metric$distance_score[
+    match(benchmark$published, validation$label_metric$query_cluster)]
+  benchmark <- benchmark[order(match(benchmark$published, label_levels)), ]
+  rownames(benchmark) <- NULL
+  show_table(benchmark, page_length = 15L)
+  save_table(benchmark, "10_Validation_mapping_metric_benchmark.csv")
+
+  plotted <- benchmark$published[benchmark$n_nuclei >= 20]
+  d <- v[v$published %in% plotted, , drop = FALSE]
+  d$published <- factor(d$published, levels = rev(intersect(label_levels, plotted)))
+  p_benchmark <- ggplot(d, aes(mapping_metric, published, fill = published)) +
+    geom_violin(colour = NA, alpha = 0.55, scale = "width", width = 0.85) +
+    geom_boxplot(width = 0.18, outlier.shape = NA, fill = "white", colour = "grey15",
+                 linewidth = 0.5) +
+    scale_fill_manual(values = label_colors, guide = "none") +
+    scale_y_discrete(labels = function(x) paste0(x, " (n = ",
+      fmt_n(benchmark$n_nuclei[match(x, benchmark$published)]), ")")) +
+    scale_x_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.03))) +
+    labs(title = paste0("Held-out patient ", validation$patient,
+                        ": distance of real heart nuclei from the reference"),
+         x = "Mapping metric (Mahalanobis distance)", y = NULL,
+         caption = paste0("Symphony calcPerCellMappingMetric; reference rebuilt without ",
+                          "this patient. Lower = better represented.")) +
+    theme(plot.title.position = "plot", plot.caption.position = "plot")
+  print(p_benchmark)
+  save_figure(p_benchmark, "11_Validation_mapping_metric_benchmark", 12, 6.5)
+}
+```
+
+# 7. Saved reference and provenance
+
+## 7.1. Files
+
+All files are saved outside the workflowr project, under
+`MT_Integration/output/Kuppe_reference/`, so that they are not part of the
+website repository.
+
+| File | Contents |
+|:--|:--|
+| `Symphony_references/Kuppe_FB_mural_patient_symphony_reference.rds` | Symphony reference: metadata with `celltype`, `state` and `label`, gene statistics, loadings, uncorrected and corrected embeddings, Harmony centroids and correction terms, UMAP coordinates, gene selection and build record |
+| `Symphony_references/Kuppe_FB_mural_patient_uwot_model` | UMAP model used to project query nuclei; its absolute path is stored in the reference |
+| `Symphony_references/FB_mural/Validation_FB_mural_leave_out_<patient>.rds` | Leave-one-patient-out predictions and mapping metrics |
+| `Symphony_references/FB_mural/tables/`, `figures/`, `provenance/` | Summaries, figures, provenance and session information |
+
+A mapping report uses this reference like the others, with
+`train_labels = reference$meta_data$label` in `knnPredict` and
+`reference$meta_data$celltype` for the broad level.
+
+```{r manifest}
+manifest <- data.frame(
+  file = c(basename(reference_files), if (!is.null(validation))
+    paste0("FB_mural/Validation_FB_mural_leave_out_", validation$patient, ".rds")),
+  size_MiB = round(file.info(c(reference_files, if (!is.null(validation))
+    file.path(output_dir, paste0("Validation_FB_mural_leave_out_", validation$patient,
+                                 ".rds"))))$size / 1024^2, 1),
+  stringsAsFactors = FALSE
+)
+show_table(manifest)
+save_table(manifest, "11_Reference_manifest.csv")
+```
+
+## 7.2. Provenance
+
+```{r provenance}
+provenance <- data.frame(
+  reference = reference_id, status = status,
+  input_reference = input_reference_rds, input_bytes = input_info$size,
+  input_modified = as.character(input_info$mtime),
+  settings_from = fb_reference_rds,
+  n_nuclei = nrow(metadata_all), n_patients = length(patient_levels),
+  harmony_theta = harmony_theta, knn_k = knn_k,
+  validation_patient = if (is.null(validation)) NA_character_ else validation$patient,
+  validation_source = validation_source,
+  signature = signature,
+  Seurat = package_versions[["Seurat"]], harmony = package_versions[["harmony"]],
+  symphony = package_versions[["symphony"]], uwot = package_versions[["uwot"]],
+  report_time = format(Sys.time(), tz = "Europe/Zurich", usetz = TRUE),
+  stringsAsFactors = FALSE
+)
+if (export_results) {
+  utils::write.csv(provenance, file.path(output_dirs[["provenance"]], "Build_provenance.csv"),
+                   row.names = FALSE, fileEncoding = "UTF-8")
+  writeLines(capture.output(utils::sessionInfo()),
+             file.path(output_dirs[["provenance"]], "sessionInfo.txt"))
+}
+show_table(data.frame(field = names(provenance), value = unlist(provenance[1, ]),
+                      row.names = NULL), page_length = 20L)
+```
+
+## 7.3. Session information
+
+```{r session-information}
+utils::sessionInfo()
+```
+
+# 8. Interpretation notes
+
+The reference describes adult human fibroblasts, pericytes and vSMCs from
+control and infarcted myocardium. Pericytes and vSMCs carry broad labels only;
+a microtissue fibroblast mapped to them resembles adult mural cells more than
+any published fibroblast state, but its pericyte or smooth muscle identity is
+not thereby established.
+
+Fibroblasts and mural cells share part of their mesenchymal expression
+programmes. Section 6.4 therefore matters for interpretation: if real heart
+fibroblasts are themselves assigned to pericytes or vSMCs at some rate, the
+same rate is expected for microtissue fibroblasts without any change in
+identity. Only assignments clearly above this baseline, with mapping metrics
+within the tissue range of section 6.5, point to a genuinely mural-like
+expression profile. The validation describes one held-out heart and is
+descriptive.
+
+# 9. References
+
+Kuppe C, Ramirez Flores RO, Li Z, et al. Spatial multi-omic map of human
+myocardial infarction. *Nature* 608, 766–777 (2022).
+<https://doi.org/10.1038/s41586-022-05060-x>
+
+Korsunsky I, Millard N, Fan J, et al. Fast, sensitive and accurate integration
+of single-cell data with Harmony. *Nature Methods* 16, 1289–1296 (2019).
+<https://doi.org/10.1038/s41592-019-0619-0>
+
+Kang JB, Nathan A, Weinand K, et al. Efficient and precise single-cell
+reference atlas mapping with Symphony. *Nature Communications* 12, 5890 (2021).
+<https://doi.org/10.1038/s41467-021-25957-x>
+
+Stuart T, Butler A, Hoffman P, et al. Comprehensive integration of single-cell
+data. *Cell* 177, 1888–1902 (2019). <https://doi.org/10.1016/j.cell.2019.05.031>
+
+Hao Y, Stuart T, Kowalski MH, et al. Dictionary learning for integrative,
+multimodal and scalable single-cell analysis. *Nature Biotechnology* 42,
+293–304 (2024). <https://doi.org/10.1038/s41587-023-01767-y>

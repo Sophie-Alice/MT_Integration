@@ -1,0 +1,2018 @@
+---
+title: "Mapping microtissue fibroblasts onto the Kuppe fibroblast and mural cell reference"
+subtitle: "Fibroblast states, pericytes and vSMCs, with and without macrophages, NC versus TGF-beta1 (Symphony)"
+output:
+  workflowr::wflow_html:
+    toc: true
+    toc_depth: 3
+    toc_float:
+      collapsed: true
+      smooth_scroll: true
+    code_folding: hide
+---
+
+# 1. Aim, design and interpretation scope
+
+## 1.1. Question
+
+This report maps the microtissue fibroblasts (FBs) onto a reference of adult
+human cardiac fibroblasts, pericytes and vascular smooth muscle cells (vSMCs)
+from Kuppe et al. (2022). The all-cell-type mapping
+(`Kuppe_All_CellTypes_Mapping_Symphony.Rmd`) shows which broad adult identity
+the FBs resemble; here the same FBs are mapped onto a reference that also
+resolves the published fibroblast states. The report asks which adult
+fibroblast state each microtissue FB most closely resembles, whether part of
+the FBs resembles mural cells, and whether these resemblances change with
+TGF-beta1 or with the presence of macrophages.
+
+The four libraries form a 2 x 2 design: microtissues without (CMF) or with
+macrophages (CMFHM), each without (NC) or with TGF-beta1. The nuclei annotated
+as *Cardiac Fibroblasts* in the annotated microtissue object are used
+unchanged; no nucleus is removed.
+
+## 1.2. Reference and mapping method
+
+The reference was built in `Kuppe_Symphony_Reference_FB_Mural.Rmd` from all
+Kuppe fibroblasts, pericytes and vSMCs, with the same procedure as the other
+Kuppe references: Seurat variable genes selected within patients, Seurat
+scaling and PCA (30 PCs), Harmony correction across patients and Symphony
+compression with a saved UMAP model. Fibroblasts carry their published state;
+pericytes and vSMCs carry their broad label, because no published states are
+available for them. Fibroblasts without a published state are labelled
+*Fibroblast, no published state* and take part in the vote.
+
+Mapping uses the following established functions:
+
+| Step | Package and function |
+|:--|:--|
+| Normalize microtissue counts as the reference was | Seurat `NormalizeData` (LogNormalize, scale factor 10,000) |
+| Place FBs into the corrected reference space and onto the reference UMAP | symphony `mapQuery` |
+| Assign a reference label and its confidence | symphony `knnPredict` |
+| Quantify how well FBs are represented in the reference | symphony `calcPerCellMappingMetric`, `calcPerClusterMappingMetric` |
+
+`mapQuery` scales the microtissue expression with the reference gene means
+and standard deviations, projects it with the reference PCA loadings and
+assigns each FB softly to the reference Harmony clusters. It then applies
+Harmony's correction to the microtissue FBs and places them on the reference
+UMAP with the saved model. The reference itself is never changed.
+
+No query covariate is supplied (`vars = NULL`). Symphony then treats all
+microtissue FBs as one batch: within each reference cluster, it removes the
+average offset of the microtissue FBs from the reference nuclei. This offset
+contains technical differences between the datasets and any biological
+difference shared by all microtissue FBs in that cluster. Because it is common
+to all four libraries, differences between the conditions are preserved.
+Using the library as covariate would instead correct each condition
+separately and remove the differences under study. The Symphony mapping
+metrics (sections 8.4 to 8.6) are calculated before this correction.
+
+`knnPredict` assigns the label that is most common among the 30 reference
+nuclei closest to the mapped FB in the corrected space. The share of these 30
+neighbours carrying the winning label is the **prediction confidence** (steps
+of 1/30). The **broad identity** of an FB is the broad cell type of its
+predicted label (Fibroblast, Pericyte or vSMCs), and FBs below the confidence
+threshold remain *Uncertain*. This is the definition used in the validation of
+the reference, so microtissue FBs and real heart fibroblasts are summarised in
+the same way (section 7.4).
+
+## 1.3. What mapping can and cannot show
+
+A predicted label is the adult cardiac fibroblast state or mural cell type
+most common among the reference nuclei closest to a microtissue FB. Every FB
+is forced to choose among the labels present in the reference. Mapping
+therefore measures relative transcriptional resemblance to adult identities.
+It does not establish lineage, maturity or function.
+
+This matters for the present model. The microtissue FBs are cardiac
+fibroblasts cultured in vitro, whereas the reference consists of nuclei from
+adult control and infarcted myocardium. Fibroblasts and mural cells share part
+of their mesenchymal expression programmes, so a minority of real heart
+fibroblasts is itself assigned to pericytes or vSMCs. The held-out heart of
+the reference validation provides this baseline (section 7.4); only
+assignments clearly above it, at mapping distances within the tissue range
+(section 8.5), point to a mural-like expression profile. Even then, an FB
+mapped to pericytes is not thereby shown to be a pericyte.
+
+The reference contains no cycling fibroblast state. Proliferating FBs are
+assigned to the label they otherwise resemble most; section 7.6 links each FB
+to its broad identity from the all-cell-type mapping, where cycling cells form
+a separate population.
+
+## 1.4. Statistical scope
+
+The snRNA-seq data contain one pooled library per condition. Nuclei are not
+independent biological replicates, so comparisons between the four libraries
+are descriptive. The report gives counts, percentages and percentage-point
+differences and calculates no P values, FDR or confidence intervals.
+
+The FB numbers differ strongly between libraries, from fewer than 100 nuclei
+in CMFHM NC to several hundred in CMF TGF-beta1. In the smallest library a
+single FB moves a percentage by more than one percentage point. The exact
+numbers of FBs per library and the percentage points that a single FB
+represents are given in section 3.2.
+
+## 1.5. Figures and denominators
+
+| Figure | What it shows | Denominator |
+|:--|:--|:--|
+| Labelled reference UMAP | Fibroblast states, pericytes and vSMCs of the reference | Not applicable |
+| Reference with microtissue overlay | Reference nuclei in grey, microtissue FBs coloured by library | Not applicable |
+| Library panels | The four libraries on identical reference coordinates | Not applicable |
+| Label bar plots | Predicted reference labels within each library | Microtissue FBs in that library |
+| Broad identity with heart baseline | Fibroblast, pericyte or vSMC identity, next to real heart fibroblasts | FBs in that library; heart fibroblasts |
+| Subcluster agreement heatmap | Existing FB subclusters versus predicted reference label (if a subcluster column is set) | FBs of that subcluster |
+| Condition differences | TGF-beta1 effect without and with macrophages, macrophage effect without and with TGF-beta1 | FBs in the two libraries compared |
+| Mapping-quality plots | Prediction confidence, uncertain assignments and Symphony mapping metrics | Microtissue FBs in that library |
+
+Sections marked **Additional** go beyond these figures. They are included
+because they help judge how reliable the mapping is, and each one states what
+it adds.
+
+# 2. Setup
+
+## 2.1. Packages, colours and plotting theme
+
+Packages must already be installed in the project's renv library, including
+symphony (used to build the reference). The library colours are those of the
+all-cell-type mapping report: green for NC and pink for TGF-beta1, light
+without and dark with macrophages. The fibroblast state, pericyte and vSMC
+colours are those of the reference reports. *Fibroblast, no published state*
+is drawn in light grey and *Uncertain* in dark grey.
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE, message = FALSE, warning = TRUE, error = FALSE,
+  cache = FALSE, fig.align = "center", dpi = 150,
+  fig.width = 11, fig.height = 7, out.width = "100%"
+)
+```
+
+```{r packages-colours-theme}
+required_packages <- c(
+  "workflowr", "here", "Seurat", "SeuratObject", "Matrix", "symphony",
+  "uwot", "class", "ggplot2", "ggrepel", "scales", "knitr", "digest", "future"
+)
+missing_packages <- required_packages[
+  !vapply(required_packages, requireNamespace, logical(1), quietly = TRUE)
+]
+if (length(missing_packages)) {
+  stop("Install missing packages before knitting: ",
+       paste(missing_packages, collapse = ", "))
+}
+if (utils::packageVersion("Seurat") < "5.0.0" ||
+    utils::packageVersion("SeuratObject") < "5.0.0") {
+  stop("This report requires Seurat and SeuratObject version 5 or newer.")
+}
+suppressPackageStartupMessages({
+  library(Seurat)
+  library(SeuratObject)
+  library(ggplot2)
+})
+analysis_seed <- 123L
+set.seed(analysis_seed)
+# Sequential evaluation, as in the other project reports.
+future::plan("sequential")
+options(future.globals.maxSize = Inf)
+
+# 2 x 2 design: composition (CMF without, CMFHM with macrophages) x stimulus (NC, TGF-beta1).
+treatment_levels <- c("CMF_NC", "CMF_TGF", "CMFHM_NC", "CMFHM_TGF")
+treatment_labels <- c(CMF_NC = "CMF NC", CMF_TGF = "CMF TGF-beta1",
+                      CMFHM_NC = "CMFHM NC", CMFHM_TGF = "CMFHM TGF-beta1")
+treatment_colors <- c(CMF_NC = "#74C476", CMF_TGF = "#E7A1C8",
+                      CMFHM_NC = "#006400", CMFHM_TGF = "#AE017E")
+
+fibroblast_label <- "Fibroblast"
+mural_labels <- c("Pericyte", "vSMCs")
+no_state_label <- "Fibroblast, no published state"
+uncertain_label <- "Uncertain"
+# Published fibroblast state and broad colours, as in the Kuppe reference reports.
+fb_state_colors <- c(Fib_0 = "#DDAA33", Myofib = "#CC79A7", Fib_SCARA5 = "#66A61E",
+                     Fib_3 = "#7570B3")
+broad_colors <- c(Fibroblast = "#DDAA33", Pericyte = "#EE7733", vSMCs = "#CC3311",
+                  Uncertain = "#757575")
+no_state_color <- "#BDBDBD"
+uncertain_color <- "#757575"
+reference_background_color <- "grey82"
+
+paper_theme <- function(base_size = 14) {
+  theme_classic(base_size = base_size, base_family = "sans") +
+    theme(
+      plot.title = element_text(face = "bold", size = base_size + 2,
+                                margin = margin(b = 6)),
+      plot.subtitle = element_text(size = base_size - 1, colour = "grey30",
+                                   margin = margin(b = 8)),
+      plot.caption = element_text(size = base_size - 3, colour = "grey40",
+                                  hjust = 0, margin = margin(t = 8)),
+      axis.title = element_text(size = base_size, colour = "grey10"),
+      axis.text = element_text(size = base_size - 1, colour = "grey15"),
+      strip.background = element_rect(fill = "grey95", colour = NA),
+      strip.text = element_text(face = "bold", size = base_size),
+      legend.title = element_text(face = "bold", size = base_size - 1),
+      legend.text = element_text(size = base_size - 2),
+      legend.key = element_blank(),
+      panel.spacing = grid::unit(1, "lines"),
+      plot.margin = margin(10, 14, 10, 10)
+    )
+}
+theme_set(paper_theme())
+
+# Rotate the labels of all discrete x-axes (e.g. library names) by 45 degrees,
+# so they do not overlap. Numeric axes are not affected.
+scale_x_discrete <- function(..., guide = ggplot2::guide_axis(angle = 45)) {
+  ggplot2::scale_x_discrete(..., guide = guide)
+}
+
+```
+
+## 2.2. Paths and analysis settings
+
+Paths are built from the project root returned by `here::here()`, as in the
+other project reports. Large outputs are written outside the workflowr
+project, to `MT_Integration/output/`, so that they are not part of the website
+repository. The reference and its validation are those written by
+`Kuppe_Symphony_Reference_FB_Mural.Rmd` to
+`MT_Integration/output/Kuppe_reference/Symphony_references/`; the results of
+this report go to `MT_Integration/output/Mapping/FB_NC_TGF/`. The reference
+stores the absolute path of its UMAP model file, and the report stops if that
+file is missing.
+
+The FBs are selected from the annotated microtissue object in section 3.1.
+`fb_cluster_column` optionally names a metadata column with FB subclusters;
+it is set to `NULL` here, which skips sections 7.5 and 8.6.
+`fb_cluster_names_column` optionally names a column with one annotation per
+subcluster, used to label the subclusters in plots. The results of the
+all-cell-type mapping and the validation of the reference are optional; if
+they are absent, the sections that use them are skipped.
+
+The uncertainty rules are explained in section 5.3. A saved mapping is reused
+on later website builds when the microtissue object, the selected FBs, the
+reference, the mapping code and the package versions are unchanged; set
+`force_remap <- TRUE` to map again regardless.
+
+```{r paths-settings}
+project_dir <- normalizePath(here::here(), mustWork = TRUE)
+if (!dir.exists(file.path(project_dir, "analysis"))) {
+  stop("Expected the workflowr project root containing analysis/. ",
+       "here::here() returned: ", project_dir)
+}
+# Large outputs live outside the workflowr project, so they are not pushed to GitHub:
+# /home/sopwag/Gabi_Project_Setup/MT_Integration/output
+output_root <- file.path(dirname(project_dir), "output")
+dir.create(output_root, recursive = TRUE, showWarnings = FALSE)
+output_root <- normalizePath(output_root, mustWork = TRUE)
+
+# Annotated microtissue object; only the fibroblasts are mapped (section 3.1).
+query_rds <- "/shares/rheumatologie.usz/Sophie/Gabi_Projects/Data_Sets_Heart/Post_Annotation.rds"
+
+# Fibroblast and mural cell reference from Kuppe_Symphony_Reference_FB_Mural.Rmd.
+reference_dir <- file.path(output_root, "Kuppe_reference", "Symphony_references")
+reference_rds <- file.path(reference_dir, "Kuppe_FB_mural_patient_symphony_reference.rds")
+validation_dir <- file.path(reference_dir, "FB_mural")
+# Optional: per-nucleus results of the all-cell-type mapping report.
+broad_results_rds <- file.path(
+  output_root, "Mapping", "AllCellTypes_NC_TGF", "objects",
+  "Kuppe_Symphony_AllCellTypes_query_mapping_results.rds"
+)
+fb_cluster_column <- NULL                # FB subcluster column; NULL skips 7.5 and 8.6.
+fb_cluster_names_column <- NULL          # Optional column with one name per subcluster.
+
+if (!file.exists(query_rds)) stop("Microtissue object not found: ", query_rds)
+if (!file.exists(reference_rds)) {
+  stop("Fibroblast and mural cell reference not found: ", reference_rds,
+       ". Knit Kuppe_Symphony_Reference_FB_Mural.Rmd first, or edit reference_dir.")
+}
+query_rds <- normalizePath(query_rds, mustWork = TRUE)
+reference_rds <- normalizePath(reference_rds, mustWork = TRUE)
+use_broad_results <- file.exists(broad_results_rds)
+validation_files <- list.files(validation_dir, pattern = "^Validation_FB_mural_leave_out_.+\\.rds$",
+                               full.names = TRUE)
+use_validation <- length(validation_files) == 1L
+
+# Uncertainty rules (section 5.3).
+uncertain_threshold <- 0.50   # Primary rule: below this, the FB is "Uncertain".
+strict_threshold <- 0.75      # Sensitivity rule.
+knn_k <- 30L                  # Reference neighbours voting per FB.
+
+force_remap <- FALSE
+rasterise_dense_points <- TRUE  # Rasterise dense point layers inside PDFs if ggrastr exists.
+export_results <- TRUE          # FALSE: display only; the compact results are still saved.
+
+stopifnot(uncertain_threshold > 0, strict_threshold > uncertain_threshold,
+          strict_threshold < 1, knn_k >= 1L)
+
+output_dir <- file.path(output_root, "Mapping", "FB_NC_TGF")
+output_dirs <- c(
+  figures = file.path(output_dir, "figures"),
+  tables = file.path(output_dir, "tables"),
+  objects = file.path(output_dir, "objects"),
+  provenance = file.path(output_dir, "provenance")
+)
+needed_dirs <- if (export_results) output_dirs else output_dirs["objects"]
+for (directory in needed_dirs) {
+  dir.create(directory, recursive = TRUE, showWarnings = FALSE)
+  if (!dir.exists(directory) || file.access(directory, 2) != 0L) {
+    stop("Output directory is not writable: ", directory)
+  }
+}
+mapping_cache_file <- file.path(output_dirs[["objects"]], "Kuppe_Symphony_FB_mapping_cache.rds")
+results_file <- file.path(output_dirs[["objects"]],
+                          "Kuppe_Symphony_FB_query_mapping_results.rds")
+cat("Project root:", project_dir, "\nOutput root:", output_root,
+    "\nMicrotissue object:", query_rds,
+    "\nReference:", reference_rds,
+    "\nReference validation:", if (use_validation) validation_files else "not found",
+    "\nAll-cell-type results:", if (use_broad_results) broad_results_rds else "not found",
+    "\nOutputs:", output_dir, "\n")
+```
+
+## 2.3. Display and export helpers
+
+Tables are shown as searchable tables when the DT package is available and as
+plain tables otherwise. Figures are written as 300-dpi PNGs and as PDFs. In the
+PDFs, only the dense point layers are rasterised (via ggrastr), while text and
+axes remain vector graphics. If ggrastr is not installed, the UMAPs are
+exported as PNG only.
+
+```{r helpers}
+use_raster <- rasterise_dense_points && requireNamespace("ggrastr", quietly = TRUE)
+dense_points <- function(...) {
+  layer <- ggplot2::geom_point(...)
+  if (use_raster) ggrastr::rasterise(layer, dpi = 300) else layer
+}
+fmt_n <- function(x) scales::comma(as.numeric(x), accuracy = 1)
+fmt_pct <- function(x, digits = 1) {
+  out <- paste0(formatC(x, format = "f", digits = digits), "%")
+  out[!is.na(x) & x > 0 & x < 10^(-digits)] <- paste0("<", 10^(-digits), "%")
+  out[is.na(x)] <- ""
+  out
+}
+# Dark text on light fills and white text on dark fills.
+text_colour_for <- function(hex) {
+  rgb <- grDevices::col2rgb(hex) / 255
+  luminance <- 0.2126 * rgb[1, ] + 0.7152 * rgb[2, ] + 0.0722 * rgb[3, ]
+  ifelse(luminance < 0.5, "white", "grey10")
+}
+show_table <- function(x, page_length = 10L) {
+  x <- as.data.frame(x)
+  if (!nrow(x)) return(knitr::asis_output("No entries.\n\n"))
+  if (knitr::is_html_output() && requireNamespace("DT", quietly = TRUE)) {
+    DT::datatable(
+      x, rownames = FALSE, filter = "top", escape = TRUE,
+      options = list(pageLength = page_length, scrollX = TRUE, autoWidth = TRUE)
+    )
+  } else {
+    knitr::kable(utils::head(x, 60L), row.names = FALSE, digits = 2)
+  }
+}
+save_table <- function(x, filename) {
+  if (export_results) {
+    utils::write.csv(x, file.path(output_dirs[["tables"]], filename),
+                     row.names = FALSE, na = "", fileEncoding = "UTF-8")
+  }
+  invisible(x)
+}
+save_figure <- function(plot, stem, width, height, pdf = TRUE) {
+  if (export_results) {
+    ggplot2::ggsave(file.path(output_dirs[["figures"]], paste0(stem, ".png")),
+                    plot, width = width, height = height, units = "in",
+                    dpi = 300, bg = "white", limitsize = FALSE)
+    if (pdf) {
+      ggplot2::ggsave(file.path(output_dirs[["figures"]], paste0(stem, ".pdf")),
+                      plot, width = width, height = height, units = "in",
+                      device = grDevices::pdf, useDingbats = FALSE,
+                      bg = "white", limitsize = FALSE)
+    }
+  }
+  invisible(plot)
+}
+# Label each group at its member closest to the group median.
+label_positions <- function(d, group, x = "UMAP_1", y = "UMAP_2") {
+  pieces <- lapply(split(d, d[[group]], drop = TRUE), function(z) {
+    i <- which.min((z[[x]] - stats::median(z[[x]]))^2 +
+                     (z[[y]] - stats::median(z[[y]]))^2)
+    data.frame(label = as.character(z[[group]][1]),
+               UMAP_1 = z[[x]][i], UMAP_2 = z[[y]][i])
+  })
+  do.call(rbind, pieces)
+}
+# Broad identity of a predicted label; Uncertain below the primary threshold.
+broad_identity <- function(label, confidence) {
+  out <- ifelse(label %in% mural_labels, label, fibroblast_label)
+  out[confidence < uncertain_threshold] <- uncertain_label
+  out
+}
+cat("Rasterised PDF points:", use_raster, "\n")
+```
+
+## 2.4. Reference checks and mapping function
+
+The mapping function calls the Symphony functions of section 1.2 in a fixed
+order. Its code is part of the signature that decides whether a saved mapping
+may be reused.
+
+```{r mapping-functions}
+# Check that the saved Symphony reference is the fibroblast and mural cell reference.
+validate_fb_mural_reference <- function(reference) {
+  needed <- c("meta_data", "vargenes", "loadings", "R", "Z_orig", "Z_corr",
+              "centroids", "centroids_pc", "cache", "umap", "save_uwot_path", "build_info")
+  missing <- setdiff(needed, names(reference))
+  if (length(missing)) stop("Reference lacks: ", paste(missing, collapse = ", "))
+  if (!all(c("symbol", "mean", "stddev") %in% names(reference$vargenes))) {
+    stop("Reference has incomplete gene statistics.")
+  }
+  if (!file.exists(reference$save_uwot_path)) {
+    stop("Reference UMAP model not found at ", reference$save_uwot_path,
+         ". Rebuild the reference if the MT_Integration/output folder was moved.")
+  }
+  if (!grepl("LogNormalize", reference$build_info$normalization)) {
+    stop("Reference was not built from log-normalized expression.")
+  }
+  if (!all(c("celltype", "label", "patient") %in% names(reference$meta_data)) ||
+      !identical(reference$build_info$label_column, "label")) {
+    stop("This is not the fibroblast and mural cell reference (no label column).")
+  }
+  celltypes <- unique(as.character(reference$meta_data$celltype))
+  if (!setequal(celltypes, c(fibroblast_label, mural_labels))) {
+    stop("Reference cell types differ from Fibroblast, Pericyte and vSMCs: ",
+         paste(celltypes, collapse = ", "))
+  }
+  if (anyNA(reference$meta_data$label) || uncertain_label %in% reference$meta_data$label) {
+    stop("Reference labels are missing or include the Uncertain category.")
+  }
+  invisible(TRUE)
+}
+
+# Symphony mapping, kNN label transfer and mapping metrics.
+map_with_symphony <- function(expression, metadata, reference, cluster_labels) {
+  query <- symphony::mapQuery(
+    exp_query = expression, metadata_query = metadata, ref_obj = reference,
+    vars = NULL, verbose = FALSE, do_normalize = FALSE, do_umap = TRUE
+  )
+  query <- symphony::knnPredict(
+    query, reference, train_labels = factor(reference$meta_data$label),
+    k = knn_k, save_as = "predicted_label", confidence = TRUE, seed = analysis_seed
+  )
+  if (!identical(rownames(query$meta_data), rownames(metadata))) {
+    stop("Symphony changed the nucleus order.")
+  }
+  per_cell <- symphony::calcPerCellMappingMetric(reference, query)
+  per_cluster <- if (is.null(cluster_labels)) NULL else
+    suppressMessages(symphony::calcPerClusterMappingMetric(
+      reference, query, query_cluster_labels = cluster_labels
+    ))
+  list(
+    nucleus_id = rownames(metadata),
+    predicted = as.character(query$meta_data$predicted_label),
+    confidence = as.numeric(query$meta_data$predicted_label_prob),
+    umap = query$umap[, 1:2, drop = FALSE],
+    corrected_embedding = query$Z,
+    mapping_metric = as.numeric(per_cell),
+    cluster_metric = per_cluster
+  )
+}
+```
+
+# 3. Load and validate the inputs
+
+## 3.1. Microtissue FBs
+
+All nuclei annotated as *Cardiac Fibroblasts* in the annotated microtissue
+object are used; no nucleus is removed and no annotation is changed. The
+library (`orig.ident`) is both sample and condition. The checks below confirm
+the required metadata.
+
+```{r load-query}
+query_full <- readRDS(query_rds)
+if (!inherits(query_full, "Seurat")) stop("The microtissue input is not a Seurat object.")
+# ---- Adapt this project's object to the template ----
+# Keep only fibroblasts.
+keep <- grepl("fibroblast", query_full$cell_type, ignore.case = TRUE)
+if (!any(keep)) {
+  stop("No nuclei with 'fibroblast' in cell_type. Available: ",
+       paste(sort(unique(query_full$cell_type)), collapse = ", "))
+}
+query_full <- subset(query_full, cells = colnames(query_full)[keep])
+rm(keep)
+query_full$sample <- as.character(query_full$orig.ident)
+query_full$treatment <- as.character(query_full$orig.ident)   # one library = one condition
+# Keep the fixed library order and colours of section 2.1 when the library names
+# match them; otherwise use the observed libraries with automatic colours.
+observed_treatments <- unique(query_full$treatment)
+if (all(observed_treatments %in% names(treatment_colors))) {
+  treatment_levels <- intersect(names(treatment_colors), observed_treatments)
+  treatment_labels <- treatment_labels[treatment_levels]
+  treatment_colors <- treatment_colors[treatment_levels]
+} else {
+  treatment_levels <- sort(observed_treatments)
+  treatment_labels <- setNames(gsub("_", " ", treatment_levels), treatment_levels)
+  treatment_colors <- setNames(grDevices::hcl.colors(length(treatment_levels), "Dark 3"),
+                               treatment_levels)
+}
+cat("Fibroblasts kept:", ncol(query_full), "\n")
+print(table(query_full$cell_type, query_full$treatment))
+# ------------------------------------------------------
+
+query_ids <- colnames(query_full)
+if (anyNA(query_ids) || anyDuplicated(query_ids)) stop("Nucleus IDs must be unique.")
+if (!"RNA" %in% Assays(query_full)) stop("The microtissue object has no RNA assay.")
+
+query_md_full <- query_full[[]]
+required_fields <- c("sample", "treatment", fb_cluster_column, fb_cluster_names_column)
+missing_fields <- setdiff(required_fields, names(query_md_full))
+if (length(missing_fields)) {
+  stop("Missing metadata: ", paste(missing_fields, collapse = ", "),
+       ". Available columns: ", paste(names(query_md_full), collapse = ", "))
+}
+for (field in required_fields) {
+  values <- as.character(query_md_full[[field]])
+  if (anyNA(values) || any(!nzchar(trimws(values)))) stop("Missing or blank values in ", field)
+}
+if (!all(query_md_full$treatment %in% treatment_levels)) {
+  stop("Unexpected library values: ",
+       paste(setdiff(unique(query_md_full$treatment), treatment_levels), collapse = ", "))
+}
+
+query_md <- data.frame(
+  nucleus_id = query_ids,
+  sample = as.character(query_md_full$sample),
+  treatment = factor(as.character(query_md_full$treatment), levels = treatment_levels),
+  stringsAsFactors = FALSE
+)
+cluster_lookup <- NULL
+if (!is.null(fb_cluster_column)) {
+  query_md$fb_cluster <- as.character(query_md_full[[fb_cluster_column]])
+  cluster_levels <- unique(query_md$fb_cluster)
+  cluster_number <- suppressWarnings(as.numeric(cluster_levels))
+  cluster_levels <- cluster_levels[order(cluster_number, cluster_levels)]
+  cluster_counts <- table(factor(query_md$fb_cluster, levels = cluster_levels),
+                          factor(query_md$treatment, levels = treatment_levels))
+  cluster_lookup <- data.frame(
+    fb_cluster = cluster_levels,
+    n_nuclei = as.integer(rowSums(cluster_counts)),
+    as.data.frame.matrix(cluster_counts),
+    row.names = NULL, check.names = FALSE, stringsAsFactors = FALSE
+  )
+  cluster_lookup$cluster_label <- paste0("Cluster ", cluster_lookup$fb_cluster)
+  if (!is.null(fb_cluster_names_column)) {
+    names_by_cluster <- unique(data.frame(
+      fb_cluster = query_md$fb_cluster,
+      name = as.character(query_md_full[[fb_cluster_names_column]]),
+      stringsAsFactors = FALSE
+    ))
+    if (anyDuplicated(names_by_cluster$fb_cluster)) {
+      stop("Column ", fb_cluster_names_column, " has more than one name per subcluster.")
+    }
+    cluster_lookup$cluster_label <- paste0(
+      cluster_lookup$fb_cluster, "  ",
+      names_by_cluster$name[match(cluster_lookup$fb_cluster, names_by_cluster$fb_cluster)]
+    )
+  }
+}
+rm(query_md_full)
+
+# Existing UMAP of the object, used only in the additional plot of section 6.4.
+query_umap <- NULL
+if ("umap" %in% Reductions(query_full)) {
+  coordinates <- Embeddings(query_full, "umap")
+  if (setequal(rownames(coordinates), query_ids) && ncol(coordinates) >= 2L) {
+    query_umap <- data.frame(nucleus_id = query_ids,
+                             UMAP_1 = coordinates[query_ids, 1],
+                             UMAP_2 = coordinates[query_ids, 2])
+  }
+  rm(coordinates)
+}
+
+if (is.null(cluster_lookup)) {
+  cat("No FB subcluster column selected.\n")
+} else {
+  show_table(cluster_lookup[, c("cluster_label", "n_nuclei", treatment_levels)])
+}
+save_table(if (is.null(cluster_lookup)) data.frame() else cluster_lookup,
+           "00_FB_subclusters_by_treatment.csv")
+```
+
+## 3.2. Measured samples
+
+One library is one measured sample. The summaries in this report assume
+exactly one pooled library per condition (CMF NC, CMF TGF-beta1, CMFHM NC and
+CMFHM TGF-beta1). The last column gives the percentage points that a single FB
+represents.
+
+```{r verify-samples}
+sample_info <- unique(query_md[, c("sample", "treatment")])
+if (anyDuplicated(sample_info$sample)) stop("A sample maps to more than one treatment.")
+replication <- table(factor(sample_info$treatment, levels = treatment_levels))
+if (any(replication != 1L)) {
+  stop("Expected exactly one measured sample per treatment. ",
+       "Replicated libraries need sample-aware summaries rather than pooling.")
+}
+sample_info <- sample_info[match(treatment_levels, sample_info$treatment), , drop = FALSE]
+treatment_n <- table(factor(query_md$treatment, levels = treatment_levels))
+sample_info$n_FBs <- as.integer(treatment_n[as.character(sample_info$treatment)])
+sample_info$one_FB_percentage_points <- round(100 / sample_info$n_FBs, 2)
+rownames(sample_info) <- NULL
+show_table(sample_info)
+save_table(sample_info, "00_Measured_samples_and_FB_counts.csv")
+```
+
+## 3.3. Additional: link to the all-cell-type mapping
+
+**Additional table.** If the all-cell-type mapping has been run, its
+per-nucleus results are matched to the selected FBs by nucleus ID. The table
+shows whether the selected FBs are the same nuclei as the FBs of the whole
+object in the all-cell-type mapping; FBs of the whole object that were not
+selected in section 3.1 appear in the last row and should be 0. The broad
+mapped identity of each FB is reused in section 7.6.
+
+```{r link-broad-mapping}
+broad_link <- NULL
+if (use_broad_results) {
+  broad_all <- readRDS(broad_results_rds)$per_nucleus
+  if (!all(c("nucleus_id", "celltype_final", "mapped_identity") %in% names(broad_all))) {
+    stop("The all-cell-type results lack nucleus_id, celltype_final or mapped_identity.")
+  }
+  broad_link <- data.frame(
+    nucleus_id = query_ids,
+    whole_object_celltype = as.character(broad_all$celltype_final)[
+      match(query_ids, broad_all$nucleus_id)],
+    broad_mapped_identity = as.character(broad_all$mapped_identity)[
+      match(query_ids, broad_all$nucleus_id)],
+    stringsAsFactors = FALSE
+  )
+  broad_identity_levels <- levels(broad_all$mapped_identity)
+  if (is.null(broad_identity_levels)) {
+    broad_identity_levels <- sort(unique(broad_link$broad_mapped_identity))
+  }
+  whole_fb_ids <- broad_all$nucleus_id[as.character(broad_all$celltype_final) == "FB"]
+  link_summary <- data.frame(
+    item = c("Nuclei in the FB object",
+             "Found in the all-cell-type mapping",
+             "Of these, annotated as FB in the whole object",
+             "FBs of the whole object missing from the FB object"),
+    n_nuclei = c(length(query_ids), sum(!is.na(broad_link$whole_object_celltype)),
+                 sum(broad_link$whole_object_celltype %in% "FB"),
+                 length(setdiff(whole_fb_ids, query_ids)))
+  )
+  rm(broad_all)
+  show_table(link_summary)
+  save_table(link_summary, "01_Link_to_all_celltype_mapping.csv")
+} else {
+  cat("All-cell-type mapping results not found; sections 3.3 and 7.6 are skipped.\n")
+}
+```
+
+## 3.4. Fibroblast and mural cell reference
+
+The reference is loaded and checked. Its labels are used exactly as stored by
+the reference build.
+
+```{r load-reference}
+reference <- readRDS(reference_rds)
+validate_fb_mural_reference(reference)
+if (!is.null(reference$build_info$knn_k_recommended) &&
+    !identical(as.integer(reference$build_info$knn_k_recommended), knn_k)) {
+  warning("knn_k differs from the number of neighbours used in the reference validation.")
+}
+reference_labels <- as.character(reference$meta_data$label)
+reference_celltypes <- as.character(reference$meta_data$celltype)
+label_to_broad <- unique(data.frame(label = reference_labels, celltype = reference_celltypes,
+                                    stringsAsFactors = FALSE))
+if (anyDuplicated(label_to_broad$label)) stop("A reference label belongs to two cell types.")
+
+fb_states <- setdiff(label_to_broad$label[label_to_broad$celltype == fibroblast_label],
+                     no_state_label)
+label_levels <- c(intersect(names(fb_state_colors), fb_states),
+                  sort(setdiff(fb_states, names(fb_state_colors))),
+                  intersect(mural_labels, reference_labels),
+                  intersect(no_state_label, reference_labels))
+extra_states <- setdiff(fb_states, names(fb_state_colors))
+label_palette <- c(fb_state_colors,
+                   setNames(grDevices::hcl.colors(max(1L, length(extra_states)), "Dark 3")[
+                     seq_along(extra_states)], extra_states),
+                   broad_colors[mural_labels],
+                   setNames(no_state_color, no_state_label))[label_levels]
+identity_levels <- c(label_levels, uncertain_label)
+identity_colors <- c(label_palette, setNames(uncertain_color, uncertain_label))
+broad_levels <- c(fibroblast_label, mural_labels, uncertain_label)
+
+reference_background <- data.frame(
+  UMAP_1 = reference$umap$embedding[, 1],
+  UMAP_2 = reference$umap$embedding[, 2],
+  label = reference_labels,
+  celltype = reference_celltypes,
+  patient = as.character(reference$meta_data$patient),
+  stringsAsFactors = FALSE
+)
+reference_summary <- data.frame(
+  file = basename(reference_rds),
+  covariates = paste(reference$build_info$covariates, collapse = " + "),
+  harmony_theta = if (is.null(reference$build_info$harmony_theta)) NA_real_ else
+    reference$build_info$harmony_theta,
+  n_nuclei = ncol(reference$Z_corr),
+  n_patients = length(unique(reference$meta_data$patient)),
+  n_fibroblast_states = length(fb_states),
+  n_fibroblasts_without_state = sum(reference_labels == no_state_label),
+  n_pericytes = sum(reference_celltypes == "Pericyte"),
+  n_vSMCs = sum(reference_celltypes == "vSMCs"),
+  n_genes = nrow(reference$vargenes), n_pcs = nrow(reference$Z_corr),
+  built = as.character(reference$build_info$created),
+  stringsAsFactors = FALSE
+)
+reference_file_info <- file.info(c(reference_rds, reference$save_uwot_path))
+show_table(reference_summary)
+```
+
+## 3.5. Additional: held-out heart of the reference validation
+
+**Additional table.** The reference build removed one patient, rebuilt the
+reference without them and mapped their nuclei back as a new dataset. Their
+predicted labels and mapping metrics describe how real heart nuclei behave in
+this reference and serve as the baseline in sections 7.4 and 8.5. The held-out
+heart was mapped onto a reference without that heart, whereas the microtissue
+FBs are mapped onto the complete reference; both references were built with
+the same procedure.
+
+```{r load-validation}
+heart <- NULL
+if (use_validation) {
+  validation <- readRDS(validation_files)
+  heart <- validation$results
+  if (!all(c("published", "published_celltype", "corrected_prediction",
+             "corrected_confidence", "mapping_metric") %in% names(heart))) {
+    stop("The reference validation lacks predictions or mapping metrics; ",
+         "knit the current Kuppe_Symphony_Reference_FB_Mural.Rmd again.")
+  }
+  heart_patient <- validation$patient
+  heart$broad_identity <- broad_identity(heart$corrected_prediction, heart$corrected_confidence)
+  heart_counts <- as.data.frame(table(published_celltype = factor(
+    heart$published_celltype, levels = c(fibroblast_label, mural_labels))),
+    responseName = "n_nuclei")
+  cat("Held-out heart:", heart_patient, "\n")
+  show_table(heart_counts)
+  rm(validation)
+} else {
+  cat("No reference validation found; sections 7.4 and 8.5 show microtissue FBs only.\n")
+}
+```
+
+# 4. The Kuppe fibroblast and mural cell reference
+
+## 4.1. Reference labels
+
+Patient support is shown because patients, not nuclei, provide biological
+replication in the reference.
+
+```{r reference-composition}
+reference_composition <- data.frame(
+  label = label_levels,
+  celltype = label_to_broad$celltype[match(label_levels, label_to_broad$label)],
+  n_nuclei = as.integer(table(factor(reference_background$label, levels = label_levels)))
+)
+reference_composition$percent <- 100 * reference_composition$n_nuclei /
+  sum(reference_composition$n_nuclei)
+reference_composition$n_patients <- vapply(label_levels, function(l) {
+  length(unique(reference_background$patient[reference_background$label == l]))
+}, integer(1))
+show_table(reference_composition, page_length = 15L)
+save_table(reference_composition, "02_Reference_label_composition.csv")
+```
+
+## 4.2. Labelled reference UMAP
+
+Reference nuclei are drawn in random order, with *Fibroblast, no published
+state* drawn first so that it does not hide the other labels. Labels sit on the
+member of each group nearest to its median position. This UMAP was fitted on
+the patient-corrected embedding and is the embedding onto which the
+microtissue FBs are projected.
+
+```{r reference-umap, fig.width=11.5, fig.height=8.5}
+set.seed(analysis_seed)
+reference_plot <- reference_background[sample.int(nrow(reference_background)), , drop = FALSE]
+reference_plot <- reference_plot[order(reference_plot$label != no_state_label), , drop = FALSE]
+reference_plot$label <- factor(reference_plot$label, levels = label_levels)
+reference_centres <- label_positions(
+  reference_background[reference_background$label != no_state_label, , drop = FALSE], "label"
+)
+reference_legend <- setNames(
+  paste0(label_levels, " (n = ", fmt_n(reference_composition$n_nuclei), ")"), label_levels
+)
+
+p_reference <- ggplot(reference_plot, aes(UMAP_1, UMAP_2, colour = label)) +
+  dense_points(size = 0.2, alpha = 0.6, shape = 16, stroke = 0) +
+  ggrepel::geom_label_repel(
+    data = reference_centres, aes(UMAP_1, UMAP_2, label = label),
+    inherit.aes = FALSE, size = 4.6, fontface = "bold", colour = "grey10",
+    fill = scales::alpha("white", 0.85), label.size = 0.25,
+    box.padding = 0.6, min.segment.length = 0, segment.colour = "grey30",
+    max.overlaps = Inf, seed = analysis_seed
+  ) +
+  scale_colour_manual(values = label_palette, breaks = label_levels,
+                      labels = reference_legend, drop = FALSE) +
+  guides(colour = guide_legend(override.aes = list(size = 4, alpha = 1), ncol = 1)) +
+  coord_equal() +
+  labs(
+    title = "Kuppe fibroblast and mural cell reference",
+    subtitle = "Published fibroblast states, pericytes and vSMCs; Harmony across patients",
+    x = "Reference UMAP 1", y = "Reference UMAP 2", colour = "Reference label",
+    caption = paste0(fmt_n(reference_summary$n_nuclei), " nuclei from ",
+                     reference_summary$n_patients, " patients. Kuppe et al., Nature 2022.")
+  )
+print(p_reference)
+save_figure(p_reference, "01_Reference_UMAP_labelled", 11.5, 8.5, pdf = use_raster)
+```
+
+# 5. Map the microtissue FBs
+
+## 5.1. Normalize as the reference and check shared genes
+
+The joined raw RNA counts of the selected FBs are log-normalized with Seurat
+`NormalizeData` (LogNormalize, scale factor 10,000), exactly as the reference
+was. This is required because `mapQuery` scales the query with the reference
+gene means and standard deviations. Normalization is computed per nucleus, so
+selecting the FBs first does not change their values. It is applied to the
+object in memory only; the saved file is not changed.
+
+The Kuppe reference uses Ensembl gene IDs, whereas the microtissue object uses
+gene symbols; the query genes are therefore renamed to Ensembl IDs with the
+feature table of the Kuppe H5AD, saved by
+`Kuppe_Tissue_Reference_Checkpoint1.Rmd`. Symphony uses the variable genes of
+the reference. Genes absent from the microtissue data are set to the reference
+mean (a scaled value of zero). A low overlap would indicate incompatible gene
+identifiers, so the report stops below 50% and warns below 90%.
+
+```{r normalize-query}
+query_md5 <- unname(tools::md5sum(query_rds))
+cluster_labels <- if (is.null(fb_cluster_column)) NULL else query_md$fb_cluster
+mapping_signature <- digest::digest(list(
+  query = list(path = query_rds, md5 = query_md5, nuclei = query_ids,
+               cluster_column = fb_cluster_column, clusters = cluster_labels),
+  reference = list(
+    file = reference_rds,
+    bytes = reference_file_info[reference_rds, "size"],
+    mtime = as.numeric(reference_file_info[reference_rds, "mtime"]),
+    signature = reference$build_info$signature
+  ),
+  settings = list(knn_k = knn_k, seed = analysis_seed,
+                  normalization = "LogNormalize", scale_factor = 10000),
+  code = deparse(body(map_with_symphony)),
+  versions = vapply(c("Seurat", "SeuratObject", "symphony", "uwot", "class"),
+                    function(p) as.character(utils::packageVersion(p)), character(1))
+), algo = "xxhash64")
+
+reuse_mapping <- FALSE
+if (!force_remap && file.exists(mapping_cache_file)) {
+  cached <- tryCatch(readRDS(mapping_cache_file), error = function(e) NULL)
+  if (!is.null(cached) && identical(cached$signature, mapping_signature)) {
+    mapping_raw <- cached
+    reuse_mapping <- TRUE
+  }
+  rm(cached)
+}
+
+if (!reuse_mapping) {
+  if (inherits(query_full[["RNA"]], "Assay5")) {
+    query_full <- JoinLayers(query_full, assay = "RNA")
+  }
+  if (!"counts" %in% Layers(query_full[["RNA"]])) stop("The RNA assay has no counts layer.")
+  query_full <- NormalizeData(query_full, assay = "RNA", normalization.method = "LogNormalize",
+                              scale.factor = 10000, verbose = FALSE)
+  query_expression <- LayerData(query_full, assay = "RNA", layer = "data")[, query_ids,
+                                                                           drop = FALSE]
+  # The Kuppe references use Ensembl IDs (CELLxGENE H5AD); this object uses symbols.
+  if (mean(grepl("^ENSG", reference$vargenes$symbol)) > 0.5) {
+    audit_rds <- file.path(output_root, "Kuppe_reference", "Checkpoint1", "objects",
+                           "Kuppe_checkpoint1_audit.rds")
+    if (!file.exists(audit_rds)) {
+      stop("Checkpoint 1 audit not found: ", audit_rds,
+           ". Knit Kuppe_Tissue_Reference_Checkpoint1.Rmd first.")
+    }
+    audit <- readRDS(audit_rds)
+    fv <- audit$feature_metadata$raw_var
+    if (is.null(fv$data$feature_name)) fv <- audit$feature_metadata$var
+    gene_table <- data.frame(id = as.character(fv$ids),
+                             symbol = gsub("_", "-", as.character(fv$data$feature_name)),
+                             stringsAsFactors = FALSE)
+    rm(audit, fv)
+    hit <- match(rownames(query_expression), gene_table$symbol)
+    keep <- !is.na(hit) & !duplicated(gene_table$id[hit])
+    query_expression <- query_expression[keep, , drop = FALSE]
+    rownames(query_expression) <- gene_table$id[hit[keep]]
+    cat("Query genes renamed to Ensembl IDs:", sum(keep), "of", length(hit), "\n")
+    rm(gene_table, hit, keep)
+  }
+  genes <- reference$vargenes$symbol
+  gene_overlap <- data.frame(
+    reference_genes = length(genes),
+    present_in_query = sum(genes %in% rownames(query_expression)),
+    percent_present = 100 * mean(genes %in% rownames(query_expression)),
+    absent_examples = paste(utils::head(setdiff(genes, rownames(query_expression)), 10L),
+                            collapse = ", "),
+    stringsAsFactors = FALSE
+  )
+  if (gene_overlap$percent_present < 50) {
+    stop("Fewer than 50% of the reference genes exist in the FB data. ",
+         "Check that both use the same gene identifiers.")
+  }
+  if (gene_overlap$percent_present < 90) {
+    warning("Fewer than 90% of the reference genes exist in the FB data.")
+  }
+} else {
+  gene_overlap <- mapping_raw$gene_overlap
+}
+rm(query_full)
+invisible(gc())
+show_table(gene_overlap)
+save_table(gene_overlap, "03_Reference_gene_overlap.csv")
+```
+
+## 5.2. Map with Symphony
+
+The raw output is saved immediately, so a later plotting error does not
+require mapping again.
+
+```{r run-mapping}
+if (!reuse_mapping) {
+  query_metadata <- data.frame(query_md, row.names = query_md$nucleus_id,
+                               stringsAsFactors = FALSE)
+  mapping_start <- Sys.time()
+  mapped <- map_with_symphony(query_expression, query_metadata, reference, cluster_labels)
+  mapping_raw <- list(
+    signature = mapping_signature, created = Sys.time(),
+    runtime_minutes = as.numeric(difftime(Sys.time(), mapping_start, units = "mins")),
+    query_rds = query_rds, query_md5 = query_md5, reference_rds = reference_rds,
+    knn_k = knn_k, gene_overlap = gene_overlap, mapped = mapped
+  )
+  temporary <- tempfile(pattern = ".mapping_cache_", tmpdir = output_dirs[["objects"]],
+                        fileext = ".rds")
+  saveRDS(mapping_raw, temporary, compress = "gzip")
+  if (!file.rename(temporary, mapping_cache_file)) {
+    unlink(temporary)
+    stop("Could not save the mapping cache: ", mapping_cache_file)
+  }
+  rm(query_expression, mapped)
+  invisible(gc())
+}
+if (!identical(mapping_raw$mapped$nucleus_id, query_ids)) {
+  stop("Mapped and query nuclei differ.")
+}
+show_table(data.frame(
+  status = if (reuse_mapping) "Reused saved mapping" else "Mapped in this run",
+  mapping_created = as.character(mapping_raw$created),
+  runtime_minutes = round(mapping_raw$runtime_minutes, 2),
+  query_FBs = length(query_ids), knn_k = mapping_raw$knn_k
+))
+```
+
+## 5.3. Prediction confidence and uncertain assignments
+
+The prediction confidence is the share of the 30 nearest reference nuclei that
+carry the predicted label. It is a local vote, not a calibrated probability.
+
+**Primary rule:** an FB whose confidence is below 0.50, that is fewer than 15
+of 30 neighbours agree, is assigned to an explicit *Uncertain* category.
+**Sensitivity rule:** the same at 0.75 (fewer than 23 of 30). Both thresholds
+are conventions rather than calibrated cut-offs, which is why section 8.3 shows
+the uncertain fraction across all thresholds. Uncertain FBs keep their
+predicted label in the saved results.
+
+```{r extract-mapping}
+mapped <- mapping_raw$mapped
+mapping_results <- data.frame(
+  query_md,
+  predicted_reference_label = mapped$predicted,
+  prediction_confidence = mapped$confidence,
+  stringsAsFactors = FALSE
+)
+mapping_results$uncertain <- mapping_results$prediction_confidence < uncertain_threshold
+mapping_results$uncertain_strict <- mapping_results$prediction_confidence < strict_threshold
+mapping_results$mapped_label <- factor(
+  ifelse(mapping_results$uncertain, uncertain_label, mapping_results$predicted_reference_label),
+  levels = identity_levels
+)
+mapping_results$mapped_label_strict <- factor(
+  ifelse(mapping_results$uncertain_strict, uncertain_label,
+         mapping_results$predicted_reference_label),
+  levels = identity_levels
+)
+mapping_results$mapped_broad <- factor(
+  broad_identity(mapping_results$predicted_reference_label, mapping_results$prediction_confidence),
+  levels = broad_levels
+)
+mapping_results$mapping_metric <- mapped$mapping_metric
+mapping_results$refUMAP_1 <- mapped$umap[, 1]
+mapping_results$refUMAP_2 <- mapped$umap[, 2]
+if (!is.null(broad_link)) {
+  mapping_results$whole_object_celltype <- broad_link$whole_object_celltype
+  mapping_results$broad_mapped_identity <- broad_link$broad_mapped_identity
+}
+stopifnot(!anyNA(mapping_results$mapped_label), !anyNA(mapping_results$mapped_broad),
+          all(is.finite(mapping_results$refUMAP_1)),
+          all(mapping_results$prediction_confidence > 0 &
+                mapping_results$prediction_confidence <= 1))
+
+overview <- do.call(rbind, lapply(split(mapping_results, mapping_results$treatment, drop = TRUE),
+  function(z) data.frame(
+    treatment = as.character(z$treatment[1]),
+    n_FBs = nrow(z),
+    median_prediction_confidence = stats::median(z$prediction_confidence),
+    n_uncertain = sum(z$uncertain),
+    percent_uncertain = 100 * mean(z$uncertain),
+    n_uncertain_strict = sum(z$uncertain_strict),
+    percent_uncertain_strict = 100 * mean(z$uncertain_strict)
+  )))
+rownames(overview) <- NULL
+show_table(overview)
+```
+
+# 6. Microtissue FBs in the reference space
+
+## 6.1. Reference with microtissue overlay
+
+Reference nuclei are drawn in light grey and microtissue FBs on top, coloured
+by library. Grey labels mark the reference labels.
+
+```{r overlay-umap, fig.width=11, fig.height=8.5}
+treatment_legend <- setNames(paste0(treatment_labels, " (n = ", fmt_n(treatment_n), ")"),
+                             treatment_levels)
+set.seed(analysis_seed)
+overlay <- mapping_results[sample.int(nrow(mapping_results)), , drop = FALSE]
+# Grey reference labels with a white halo, so they stay legible over points.
+reference_text_layer <- function(size = 4) {
+  ggrepel::geom_text_repel(
+    data = reference_centres, aes(UMAP_1, UMAP_2, label = label),
+    inherit.aes = FALSE, colour = "grey25", size = size, fontface = "italic",
+    bg.colour = "white", bg.r = 0.15,
+    min.segment.length = 0, segment.colour = "grey50", box.padding = 0.6,
+    max.overlaps = Inf, seed = analysis_seed
+  )
+}
+
+p_overlay <- ggplot() +
+  dense_points(data = reference_background, mapping = aes(UMAP_1, UMAP_2),
+               colour = reference_background_color, size = 0.2, alpha = 0.6,
+               shape = 16, stroke = 0) +
+  dense_points(data = overlay, mapping = aes(refUMAP_1, refUMAP_2, colour = treatment),
+               size = 1.1, alpha = 0.8, shape = 16, stroke = 0) +
+  reference_text_layer() +
+  scale_colour_manual(values = treatment_colors, breaks = treatment_levels,
+                      labels = treatment_legend, name = "Library") +
+  guides(colour = guide_legend(override.aes = list(size = 4.5, alpha = 1))) +
+  coord_equal() +
+  labs(
+    title = "Microtissue FBs projected onto the fibroblast and mural cell reference",
+    subtitle = "Reference nuclei in grey; microtissue FBs coloured by library",
+    x = "Reference UMAP 1", y = "Reference UMAP 2",
+    caption = "Positions come from the fixed reference UMAP model; the reference is not re-embedded."
+  )
+print(p_overlay)
+save_figure(p_overlay, "02_Reference_UMAP_microtissue_overlay", 11, 8.5, pdf = use_raster)
+```
+
+## 6.2. The four libraries on identical coordinates
+
+Each panel shows one library over the same grey reference, arranged as the
+2 x 2 design: microtissues without macrophages (CMF) in the top row, with
+macrophages (CMFHM) in the bottom row, NC on the left and TGF-beta1 on the
+right. Coordinates and axes are identical, so differences in where FBs land
+can be compared directly.
+
+```{r treatment-panels, fig.width=12, fig.height=11}
+p_treatment <- ggplot() +
+  dense_points(data = reference_background, mapping = aes(UMAP_1, UMAP_2),
+               colour = reference_background_color, size = 0.15, alpha = 0.6,
+               shape = 16, stroke = 0) +
+  dense_points(data = overlay, mapping = aes(refUMAP_1, refUMAP_2, colour = treatment),
+               size = 0.9, alpha = 0.8, shape = 16, stroke = 0) +
+  reference_text_layer(size = 3.4) +
+  facet_wrap(~ treatment, nrow = 2, labeller = labeller(treatment = treatment_legend)) +
+  scale_colour_manual(values = treatment_colors, guide = "none") +
+  coord_equal() +
+  labs(
+    title = "Microtissue FBs by library on the fibroblast and mural cell reference",
+    x = "Reference UMAP 1", y = "Reference UMAP 2",
+    caption = "Grey: all reference nuclei, repeated in every panel."
+  ) +
+  paper_theme(15)
+print(p_treatment)
+save_figure(p_treatment, "03_Reference_UMAP_by_library", 12, 11, pdf = use_raster)
+```
+
+## 6.3. Additional: prediction confidence on the reference embedding
+
+**Additional figure.** This shows where FBs with low prediction confidence land
+on the reference, in the same 2 x 2 arrangement. Low-confidence FBs are drawn
+last so they are not hidden. It helps to distinguish uncertain FBs lying
+between two reference labels from FBs lying within one.
+
+```{r confidence-umap, fig.width=13, fig.height=11}
+confidence_plot <- mapping_results[order(-mapping_results$prediction_confidence), , drop = FALSE]
+p_confidence_umap <- ggplot() +
+  dense_points(data = reference_background, mapping = aes(UMAP_1, UMAP_2),
+               colour = reference_background_color, size = 0.15, alpha = 0.6,
+               shape = 16, stroke = 0) +
+  dense_points(data = confidence_plot,
+               mapping = aes(refUMAP_1, refUMAP_2, colour = prediction_confidence),
+               size = 0.9, alpha = 0.9, shape = 16, stroke = 0) +
+  facet_wrap(~ treatment, nrow = 2, labeller = labeller(treatment = treatment_legend)) +
+  scale_colour_gradientn(
+    colours = c("#B2182B", "#EF8A62", "#67A9CF", "#053061"),
+    values = scales::rescale(c(0, uncertain_threshold, strict_threshold, 1)),
+    limits = c(0, 1), breaks = c(0, uncertain_threshold, strict_threshold, 1),
+    name = "Prediction\nconfidence"
+  ) +
+  coord_equal() +
+  labs(title = "Prediction confidence on the fibroblast and mural cell reference",
+       x = "Reference UMAP 1", y = "Reference UMAP 2",
+       caption = paste0("Red: below the primary threshold (", uncertain_threshold, ").")) +
+  paper_theme(15) +
+  theme(legend.key.height = grid::unit(1.2, "cm"))
+print(p_confidence_umap)
+save_figure(p_confidence_umap, "04_Additional_prediction_confidence_on_reference", 13, 11,
+            pdf = use_raster)
+```
+
+## 6.4. Additional: mapped labels on the microtissue UMAP
+
+**Additional figure.** The same mapping results are shown on the existing
+microtissue UMAP, restricted to the FBs and arranged as the 2 x 2 design. This
+links mapped labels and uncertain FBs to their position in the microtissue
+data, which the reference embedding cannot show. FBs with frequent labels are
+drawn first, rarer labels on top.
+
+```{r own-umap, fig.width=13, fig.height=11}
+if (is.null(query_umap)) {
+  cat("The microtissue object has no usable UMAP; this figure is skipped.\n")
+} else {
+  own <- merge(query_umap, mapping_results[, c("nucleus_id", "treatment", "mapped_label")],
+               by = "nucleus_id", sort = FALSE)
+  frequency <- table(own$mapped_label)
+  set.seed(analysis_seed)
+  own <- own[sample.int(nrow(own)), , drop = FALSE]
+  own <- own[order(-as.numeric(frequency[as.character(own$mapped_label)])), , drop = FALSE]
+  present <- identity_levels[identity_levels %in% own$mapped_label]
+  p_own <- ggplot(own, aes(UMAP_1, UMAP_2, colour = mapped_label)) +
+    dense_points(size = 0.9, alpha = 0.85, shape = 16, stroke = 0) +
+    facet_wrap(~ treatment, nrow = 2, labeller = labeller(treatment = treatment_legend)) +
+    scale_colour_manual(values = identity_colors[present], breaks = present) +
+    guides(colour = guide_legend(override.aes = list(size = 4.5, alpha = 1))) +
+    coord_equal() +
+    labs(title = "Mapped reference labels on the microtissue UMAP",
+         x = "Microtissue UMAP 1", y = "Microtissue UMAP 2", colour = "Mapped label",
+         caption = paste0("FBs only. Uncertain: prediction confidence below ",
+                          uncertain_threshold, ".")) +
+    paper_theme(15)
+  print(p_own)
+  save_figure(p_own, "05_Additional_mapped_label_on_microtissue_UMAP", 13, 11,
+              pdf = use_raster)
+}
+```
+
+# 7. Predicted reference labels
+
+## 7.1. Counts and percentages
+
+Every percentage uses the FBs of one library as denominator. Zero counts are
+kept in the exported tables, and `one_nucleus_percentage_points` gives the step
+that a single FB represents.
+
+```{r mapping-counts}
+tabulate_labels <- function(d, column, levels) {
+  tab <- table(treatment = factor(d$treatment, levels = treatment_levels),
+               mapped_label = factor(d[[column]], levels = levels))
+  z <- as.data.frame(tab, responseName = "n_nuclei", stringsAsFactors = FALSE)
+  denominators <- table(factor(d$treatment, levels = treatment_levels))
+  z$denominator_nuclei <- as.integer(denominators[z$treatment])
+  z$percent <- ifelse(z$denominator_nuclei > 0, 100 * z$n_nuclei / z$denominator_nuclei,
+                      NA_real_)
+  z$one_nucleus_percentage_points <- ifelse(z$denominator_nuclei > 0,
+                                            100 / z$denominator_nuclei, NA_real_)
+  z$treatment <- factor(z$treatment, levels = treatment_levels)
+  z$mapped_label <- factor(z$mapped_label, levels = levels)
+  z <- z[order(z$treatment, z$mapped_label), , drop = FALSE]
+  rownames(z) <- NULL
+  z
+}
+label_counts <- tabulate_labels(mapping_results, "mapped_label", identity_levels)
+label_counts_strict <- tabulate_labels(mapping_results, "mapped_label_strict", identity_levels)
+broad_counts <- tabulate_labels(mapping_results, "mapped_broad", broad_levels)
+check <- tapply(label_counts$percent, label_counts$treatment, sum)
+stopifnot(all(is.na(check) | abs(check - 100) < 1e-8))
+
+# Labels observed in any library, plus Uncertain (keeps the plots readable).
+observed_labels <- identity_levels[identity_levels %in% c(
+  as.character(label_counts$mapped_label[label_counts$n_nuclei > 0]), uncertain_label)]
+bar_plot_height <- max(5, 1.8 + 1.5 * length(observed_labels))
+
+show_table(label_counts[label_counts$n_nuclei > 0, ], page_length = 15L)
+save_table(label_counts, "04_FB_label_counts_primary.csv")
+save_table(label_counts_strict, paste0("04_FB_label_counts_strict", strict_threshold, ".csv"))
+save_table(broad_counts, "05_FB_broad_identity_counts.csv")
+```
+
+## 7.2. Overview of mapped labels
+
+Each bar is one library and sums to 100%. Segments of at least 4% are labelled
+with the percentage and the count; all values are in the table above.
+
+```{r mapping-overview, fig.width=11, fig.height=7}
+overview_plot <- label_counts[label_counts$n_nuclei > 0, , drop = FALSE]
+overview_plot$x_label <- factor(
+  paste0(treatment_labels[as.character(overview_plot$treatment)], "\nn = ",
+         fmt_n(overview_plot$denominator_nuclei)),
+  levels = paste0(treatment_labels, "\nn = ", fmt_n(treatment_n))
+)
+overview_plot$label_colour <- text_colour_for(identity_colors[as.character(
+  overview_plot$mapped_label)])
+present_labels <- identity_levels[identity_levels %in% overview_plot$mapped_label]
+
+# An explicit group keeps bars and labels in the same stacking order.
+p_overview <- ggplot(overview_plot,
+                     aes(x_label, percent, fill = mapped_label, group = mapped_label)) +
+  geom_col(width = 0.62, colour = "white", linewidth = 0.3) +
+  geom_text(aes(label = ifelse(percent >= 4, paste0(fmt_pct(percent), " (",
+                                                    fmt_n(n_nuclei), ")"), ""),
+                colour = label_colour),
+            position = position_stack(vjust = 0.5), size = 3.8) +
+  scale_fill_manual(values = identity_colors[present_labels], breaks = present_labels,
+                    name = "Mapped label") +
+  scale_colour_identity() +
+  scale_y_continuous(breaks = seq(0, 100, 25), labels = function(x) paste0(x, "%"),
+                     expand = expansion(mult = c(0, 0.01))) +
+  coord_cartesian(ylim = c(0, 100)) +
+  labs(title = "Mapped reference labels of the microtissue FBs",
+       x = NULL, y = "Microtissue FBs (%)",
+       caption = paste0("Denominator: FBs in that library. ",
+                        "Uncertain: prediction confidence below ", uncertain_threshold, "."))
+print(p_overview)
+save_figure(p_overview, "06_FB_label_overview_stacked", 11, 7)
+```
+
+## 7.3. Label bar plot by library
+
+Bars show the percentage of FBs in each library that maps to each reference
+label; labels give the percentage and the count. Labels that no FB maps to are
+omitted from the plot but remain in the exported table. The legend gives each
+denominator.
+
+```{r label-bars, fig.width=12, fig.height=bar_plot_height}
+bars <- label_counts[label_counts$mapped_label %in% observed_labels, , drop = FALSE]
+bars$mapped_label <- factor(as.character(bars$mapped_label), levels = rev(observed_labels))
+bars$dodge_group <- factor(as.character(bars$treatment), levels = rev(treatment_levels))
+bars$label <- ifelse(bars$n_nuclei > 0,
+                     paste0(fmt_pct(bars$percent), " (", fmt_n(bars$n_nuclei), ")"), "0")
+dodge <- position_dodge(width = 0.84)
+
+p_bars <- ggplot(bars, aes(percent, mapped_label, fill = treatment, group = dodge_group)) +
+  geom_col(position = dodge, width = 0.8) +
+  geom_text(aes(label = label), position = dodge, hjust = -0.1, size = 3.6,
+            colour = "grey15") +
+  scale_fill_manual(values = treatment_colors, breaks = treatment_levels,
+                    labels = treatment_legend, name = "Library") +
+  scale_x_continuous(breaks = seq(0, 100, 25), labels = function(x) paste0(x, "%"),
+                     expand = expansion(mult = c(0, 0))) +
+  coord_cartesian(xlim = c(0, 128), clip = "off") +
+  labs(title = "Microtissue FBs: predicted reference label",
+       x = "Microtissue FBs (%)", y = NULL,
+       caption = paste0("Denominator: FBs in that library. ",
+                        "One pooled library per condition; descriptive comparison.")) +
+  theme(panel.grid.major.x = element_line(colour = "grey92", linewidth = 0.3),
+        legend.position = "top", legend.justification = "left")
+print(p_bars)
+save_figure(p_bars, "07_FB_label_bars", 12, bar_plot_height)
+```
+
+## 7.4. Broad identity with the heart baseline
+
+The predicted labels are summarised as fibroblast, pericyte or vSMC identity
+(section 1.2). The first bar shows the fibroblasts of the held-out heart,
+summarised in the same way: the percentage of real heart fibroblasts that this
+reference assigns to pericytes or vSMCs is the baseline for the microtissue
+FBs. Segments of at least 2% are labelled with the percentage and the count.
+
+```{r broad-identity, fig.width=12, fig.height=7}
+broad_plot <- broad_counts
+broad_plot$group <- paste0(treatment_labels[as.character(broad_plot$treatment)], "\nn = ",
+                           fmt_n(broad_plot$denominator_nuclei))
+group_levels <- paste0(treatment_labels, "\nn = ", fmt_n(treatment_n))
+heart_broad <- NULL
+if (!is.null(heart)) {
+  heart_fb <- heart[heart$published_celltype == fibroblast_label, , drop = FALSE]
+  heart_tab <- table(factor(heart_fb$broad_identity, levels = broad_levels))
+  heart_group <- paste0("Heart FBs\n(", heart_patient, ", n = ", fmt_n(nrow(heart_fb)), ")")
+  heart_broad <- data.frame(
+    treatment = factor(NA_character_, levels = treatment_levels),
+    mapped_label = factor(broad_levels, levels = broad_levels),
+    n_nuclei = as.integer(heart_tab), denominator_nuclei = nrow(heart_fb),
+    percent = 100 * as.numeric(heart_tab) / nrow(heart_fb),
+    one_nucleus_percentage_points = 100 / nrow(heart_fb),
+    group = heart_group, stringsAsFactors = FALSE
+  )
+  broad_plot <- rbind(heart_broad, broad_plot)
+  group_levels <- c(heart_group, group_levels)
+  save_table(heart_broad[, c("mapped_label", "n_nuclei", "denominator_nuclei", "percent")],
+             "06_Heart_fibroblast_broad_identity_baseline.csv")
+}
+broad_plot <- broad_plot[broad_plot$n_nuclei > 0, , drop = FALSE]
+broad_plot$group <- factor(broad_plot$group, levels = group_levels)
+broad_plot$mapped_label <- factor(as.character(broad_plot$mapped_label), levels = broad_levels)
+broad_plot$label_colour <- text_colour_for(broad_colors[as.character(broad_plot$mapped_label)])
+present_broad <- broad_levels[broad_levels %in% broad_plot$mapped_label]
+
+p_broad <- ggplot(broad_plot, aes(group, percent, fill = mapped_label, group = mapped_label)) +
+  geom_col(width = 0.62, colour = "white", linewidth = 0.3) +
+  geom_text(aes(label = ifelse(percent >= 2, paste0(fmt_pct(percent), " (",
+                                                    fmt_n(n_nuclei), ")"), ""),
+                colour = label_colour),
+            position = position_stack(vjust = 0.5), size = 3.8) +
+  { if (!is.null(heart)) geom_vline(xintercept = 1.5, linetype = "dashed", colour = "grey55") } +
+  scale_fill_manual(values = broad_colors[present_broad], breaks = present_broad,
+                    name = "Broad identity") +
+  scale_colour_identity() +
+  scale_y_continuous(breaks = seq(0, 100, 25), labels = function(x) paste0(x, "%"),
+                     expand = expansion(mult = c(0, 0.01))) +
+  coord_cartesian(ylim = c(0, 100)) +
+  labs(title = "Fibroblast, pericyte or vSMC identity",
+       x = NULL, y = "Nuclei (%)",
+       caption = paste0("Broad identity: broad type of the predicted label; Uncertain below ",
+                        uncertain_threshold, ".\nHeart FBs: held-out patient of the ",
+                        "reference validation, mapped onto a reference without that heart.")) +
+  theme(plot.caption.position = "plot")
+print(p_broad)
+save_figure(p_broad, "08_FB_broad_identity_with_heart_baseline", 12, 7)
+show_table(broad_plot[, c("group", "mapped_label", "n_nuclei", "denominator_nuclei", "percent")],
+           page_length = 16L)
+```
+
+## 7.5. Subcluster agreement heatmap
+
+Rows are the existing FB subclusters and columns the mapped reference labels,
+with libraries pooled (counts per library are exported). Each row sums to
+100%. Cells give the row percentage and the count; empty cells contain no FBs.
+This section is skipped when no subcluster column is set in section 2.2.
+
+```{r subcluster-heatmap, fig.width=12, fig.height=6.5}
+if (is.null(cluster_lookup)) {
+  cat("No FB subcluster column selected; this figure is skipped.\n")
+  cluster_by_treatment <- NULL
+} else {
+  cluster_tab <- as.data.frame(table(
+    fb_cluster = factor(mapping_results$fb_cluster, levels = cluster_lookup$fb_cluster),
+    mapped_label = factor(mapping_results$mapped_label, levels = identity_levels)
+  ), responseName = "n_nuclei", stringsAsFactors = FALSE)
+  cluster_tab$denominator <- cluster_lookup$n_nuclei[match(cluster_tab$fb_cluster,
+                                                           cluster_lookup$fb_cluster)]
+  cluster_tab$percent <- 100 * cluster_tab$n_nuclei / cluster_tab$denominator
+  cluster_tab <- cluster_tab[cluster_tab$mapped_label %in% observed_labels, , drop = FALSE]
+  cluster_tab$mapped_label <- factor(cluster_tab$mapped_label, levels = observed_labels)
+  row_labels <- paste0(cluster_lookup$cluster_label, " (n = ", fmt_n(cluster_lookup$n_nuclei), ")")
+  cluster_tab$row_label <- factor(row_labels[match(cluster_tab$fb_cluster, cluster_lookup$fb_cluster)],
+                                  levels = rev(row_labels))
+  cluster_tab$label <- ifelse(cluster_tab$n_nuclei > 0,
+                              paste0(fmt_pct(cluster_tab$percent), "\n(",
+                                     fmt_n(cluster_tab$n_nuclei), ")"), "")
+  cluster_tab$label_colour <- ifelse(cluster_tab$percent > 55, "white", "grey10")
+
+  p_cluster_heat <- ggplot(cluster_tab, aes(mapped_label, row_label, fill = percent)) +
+    geom_tile(colour = "white", linewidth = 0.8) +
+    geom_text(aes(label = label, colour = label_colour), size = 3.8, lineheight = 0.9) +
+    scale_fill_gradient(low = "#F7FBFF", high = "#08519C", limits = c(0, 100),
+                        name = "Row\npercentage") +
+    scale_colour_identity() +
+    scale_x_discrete(position = "top") +
+    labs(title = "Existing FB subclusters versus mapped reference label",
+         x = "Mapped reference label", y = NULL,
+         caption = paste0("Subclusters from column '", fb_cluster_column,
+                          "'. Libraries pooled; denominator: FBs of that subcluster.")) +
+    theme(axis.text.x.top = element_text(angle = 30, hjust = 0, vjust = 0),
+          axis.line = element_blank(), axis.ticks = element_blank(),
+          plot.title.position = "plot", plot.caption.position = "plot")
+  print(p_cluster_heat)
+  save_figure(p_cluster_heat, "09_FB_subcluster_agreement_heatmap", 12,
+              max(4.5, 2.6 + 0.8 * nrow(cluster_lookup)))
+
+  cluster_by_treatment <- as.data.frame(table(
+    treatment = factor(mapping_results$treatment, levels = treatment_levels),
+    fb_cluster = factor(mapping_results$fb_cluster, levels = cluster_lookup$fb_cluster),
+    mapped_label = factor(mapping_results$mapped_label, levels = identity_levels)
+  ), responseName = "n_nuclei", stringsAsFactors = FALSE)
+  cluster_by_treatment$denominator_nuclei <- as.integer(ave(
+    cluster_by_treatment$n_nuclei, cluster_by_treatment$treatment,
+    cluster_by_treatment$fb_cluster, FUN = sum))
+  cluster_by_treatment$percent <- ifelse(cluster_by_treatment$denominator_nuclei > 0,
+    100 * cluster_by_treatment$n_nuclei / cluster_by_treatment$denominator_nuclei, NA_real_)
+  save_table(cluster_by_treatment, "07_FB_label_counts_by_subcluster_and_library.csv")
+}
+```
+
+## 7.6. Additional: label and broad identity from the all-cell-type mapping
+
+**Additional figure.** Rows are the broad identities that the same FBs received
+in the all-cell-type mapping, for example *Fibroblast*, *Pericyte* or *Cycling
+cells*, and columns the labels from this report, with libraries pooled. It
+shows whether FBs that mapped to pericytes or vSMCs among all cardiac cell
+types still do so when fibroblast states are available, and which label
+proliferating FBs receive. FBs without a match in the all-cell-type results
+are not shown.
+
+```{r broad-label-heatmap, fig.width=12, fig.height=6.5}
+broad_label <- NULL
+if (is.null(broad_link) || !any(!is.na(mapping_results$broad_mapped_identity))) {
+  cat("All-cell-type results not available for these FBs; this figure is skipped.\n")
+} else {
+  linked <- mapping_results[!is.na(mapping_results$broad_mapped_identity), , drop = FALSE]
+  linked_levels <- broad_identity_levels[broad_identity_levels %in% linked$broad_mapped_identity]
+  broad_label <- as.data.frame(table(
+    broad_mapped_identity = factor(linked$broad_mapped_identity, levels = linked_levels),
+    mapped_label = factor(linked$mapped_label, levels = identity_levels)
+  ), responseName = "n_nuclei", stringsAsFactors = FALSE)
+  broad_label$denominator <- as.integer(ave(broad_label$n_nuclei,
+                                            broad_label$broad_mapped_identity, FUN = sum))
+  broad_label$percent <- 100 * broad_label$n_nuclei / broad_label$denominator
+  save_table(broad_label, "08_FB_label_by_all_celltype_identity.csv")
+
+  heat <- broad_label[broad_label$mapped_label %in% observed_labels, , drop = FALSE]
+  heat$mapped_label <- factor(heat$mapped_label, levels = observed_labels)
+  linked_n <- table(factor(linked$broad_mapped_identity, levels = linked_levels))
+  linked_row_labels <- paste0(linked_levels, " (n = ", fmt_n(linked_n), ")")
+  heat$row_label <- factor(linked_row_labels[match(heat$broad_mapped_identity, linked_levels)],
+                           levels = rev(linked_row_labels))
+  heat$label <- ifelse(heat$n_nuclei > 0,
+                       paste0(fmt_pct(heat$percent), "\n(", fmt_n(heat$n_nuclei), ")"), "")
+  heat$label_colour <- ifelse(heat$percent > 55, "white", "grey10")
+  p_broad_heat <- ggplot(heat, aes(mapped_label, row_label, fill = percent)) +
+    geom_tile(colour = "white", linewidth = 0.8) +
+    geom_text(aes(label = label, colour = label_colour), size = 3.8, lineheight = 0.9) +
+    scale_fill_gradient(low = "#F7FBFF", high = "#08519C", limits = c(0, 100),
+                        name = "Row\npercentage") +
+    scale_colour_identity() +
+    scale_x_discrete(position = "top") +
+    labs(title = "Label in this report versus identity in the all-cell-type mapping",
+         x = "Mapped label (this report)",
+         y = "Identity (all-cell-type mapping)",
+         caption = "Libraries pooled; denominator: FBs with that all-cell-type identity.") +
+    theme(axis.text.x.top = element_text(angle = 30, hjust = 0, vjust = 0),
+          axis.line = element_blank(), axis.ticks = element_blank(),
+          plot.title.position = "plot", plot.caption.position = "plot")
+  print(p_broad_heat)
+  save_figure(p_broad_heat, "10_Additional_FB_label_by_all_celltype_identity", 12, 6.5)
+}
+```
+
+# 8. Mapping quality
+
+## 8.1. Prediction-confidence distributions
+
+Violins show the distribution of the prediction confidence in each library,
+with the median and interquartile range as a box; every FB is drawn as a
+jittered point. Dashed and dotted lines mark the primary and strict thresholds.
+Because the confidence is a share of 30 neighbours, it takes only 31 distinct
+values.
+
+```{r distribution-helper}
+treatment_n_df <- data.frame(treatment = factor(treatment_levels, levels = treatment_levels),
+                             n = as.integer(treatment_n))
+plot_distribution <- function(column, y_label, title, caption, thresholds = TRUE,
+                              bounded = TRUE) {
+  d <- mapping_results
+  d$value <- d[[column]]
+  d <- d[is.finite(d$value), , drop = FALSE]
+  violin_groups <- names(which(table(d$treatment) >= 3))
+  label_y <- if (bounded) 1.07 else max(d$value) * 1.08
+  p <- ggplot(d, aes(treatment, value, fill = treatment))
+  if (thresholds) {
+    p <- p +
+      geom_hline(yintercept = uncertain_threshold, linetype = "dashed", colour = "grey30") +
+      geom_hline(yintercept = strict_threshold, linetype = "dotted", colour = "grey45")
+  }
+  p +
+    geom_violin(data = d[d$treatment %in% violin_groups, , drop = FALSE],
+                scale = "width", width = 0.75, colour = NA, alpha = 0.35, trim = TRUE) +
+    geom_point(aes(colour = treatment),
+               position = position_jitter(width = 0.2, height = 0, seed = analysis_seed),
+               size = 0.9, alpha = 0.45, shape = 16, show.legend = FALSE) +
+    geom_boxplot(width = 0.13, outlier.shape = NA, fill = "white", colour = "grey15",
+                 alpha = 0.9) +
+    geom_text(data = treatment_n_df, aes(treatment, label_y, label = paste0("n = ", fmt_n(n))),
+              inherit.aes = FALSE, size = 3.8, colour = "grey25") +
+    scale_fill_manual(values = treatment_colors, guide = "none") +
+    scale_colour_manual(values = treatment_colors) +
+    scale_x_discrete(labels = treatment_labels) +
+    (if (bounded) scale_y_continuous(limits = c(0, 1.1), breaks = seq(0, 1, 0.25)) else
+      scale_y_continuous(limits = c(0, label_y * 1.03))) +
+    labs(title = title, x = NULL, y = y_label, caption = caption) +
+    theme(axis.text.x = element_text(angle = 25, hjust = 1))
+}
+```
+
+```{r confidence-distribution, fig.width=10, fig.height=6}
+p_confidence <- plot_distribution(
+  "prediction_confidence", "Prediction confidence",
+  "Prediction confidence of the mapped labels",
+  paste0("Dashed: primary threshold (", uncertain_threshold,
+         "). Dotted: strict threshold (", strict_threshold, ").")
+)
+print(p_confidence)
+save_figure(p_confidence, "11_Prediction_confidence_distribution", 10, 6)
+```
+
+## 8.2. Proportion of uncertain assignments
+
+Labels give the percentage and the number of uncertain FBs out of all FBs in
+that library, for both thresholds.
+
+```{r uncertain-proportions, fig.width=12, fig.height=6}
+uncertain_long <- rbind(
+  data.frame(rule = paste0("Primary (", uncertain_threshold, ")"), treatment = overview$treatment,
+             n = overview$n_uncertain, total = overview$n_FBs,
+             percent = overview$percent_uncertain),
+  data.frame(rule = paste0("Strict (", strict_threshold, ")"), treatment = overview$treatment,
+             n = overview$n_uncertain_strict, total = overview$n_FBs,
+             percent = overview$percent_uncertain_strict)
+)
+uncertain_long$treatment <- factor(uncertain_long$treatment, levels = treatment_levels)
+uncertain_long$rule <- factor(uncertain_long$rule, levels = unique(uncertain_long$rule))
+uncertain_long$label <- paste0(fmt_pct(uncertain_long$percent), "\n(", fmt_n(uncertain_long$n),
+                               "/", fmt_n(uncertain_long$total), ")")
+uncertain_top <- max(10, max(uncertain_long$percent) * 1.35)
+
+p_uncertain <- ggplot(uncertain_long, aes(treatment, percent, fill = treatment)) +
+  geom_col(width = 0.65) +
+  geom_text(aes(label = label), vjust = -0.25, size = 3.5, lineheight = 0.9) +
+  facet_wrap(~ rule, nrow = 1) +
+  scale_fill_manual(values = treatment_colors, guide = "none") +
+  scale_x_discrete(labels = treatment_labels) +
+  scale_y_continuous(labels = function(x) paste0(x, "%"), limits = c(0, uncertain_top),
+                     expand = expansion(mult = c(0, 0))) +
+  labs(title = "FBs without a confident reference label",
+       x = NULL, y = "Uncertain FBs (%)",
+       caption = "Denominator: FBs in that library.") +
+  theme(axis.text.x = element_text(angle = 25, hjust = 1))
+print(p_uncertain)
+save_figure(p_uncertain, "12_Uncertain_proportions", 12, 6)
+```
+
+## 8.3. Additional: sensitivity to the uncertainty threshold
+
+**Additional figure.** Each curve gives the percentage of FBs whose prediction
+confidence lies below a given threshold; this is the uncertain fraction that
+any threshold would produce. If the order of the library curves stays the
+same across thresholds, the direction of a difference in uncertain
+assignments does not depend on the chosen cut-off.
+
+```{r threshold-sweep, fig.width=10, fig.height=5.5}
+thresholds <- seq(0.1, 1, by = 0.01)
+sweep <- do.call(rbind, lapply(split(mapping_results, mapping_results$treatment, drop = TRUE),
+                               function(z) {
+  data.frame(treatment = z$treatment[1], threshold = thresholds,
+             percent_below = 100 * vapply(thresholds, function(t) mean(z$prediction_confidence < t),
+                                          numeric(1)))
+}))
+p_sweep <- ggplot(sweep, aes(threshold, percent_below, colour = treatment)) +
+  geom_vline(xintercept = uncertain_threshold, linetype = "dashed", colour = "grey30") +
+  geom_vline(xintercept = strict_threshold, linetype = "dotted", colour = "grey45") +
+  geom_step(linewidth = 1.1) +
+  scale_colour_manual(values = treatment_colors, labels = treatment_legend, name = "Library") +
+  scale_y_continuous(limits = c(0, 100), labels = function(x) paste0(x, "%")) +
+  labs(title = "Uncertain fraction across possible thresholds",
+       x = "Threshold on the prediction confidence", y = "FBs below threshold (%)") +
+  theme(legend.position = "top", legend.justification = "left")
+print(p_sweep)
+save_figure(p_sweep, "13_Additional_threshold_sensitivity", 10, 5.5)
+save_table(sweep, "09_Threshold_sensitivity.csv")
+```
+
+## 8.4. Additional: Symphony mapping metric per FB
+
+**Additional figure.** The prediction confidence measures agreement among the
+nearest reference nuclei, but an FB unlike any reference population still
+receives a confident label if its nearest neighbours agree. Symphony's
+per-cell mapping metric (`calcPerCellMappingMetric`) addresses this. For each
+reference Harmony cluster it computes the Mahalanobis distance of the FB's
+projected (uncorrected) PCs to that cluster, using the cluster's mean and
+covariance in the reference, and averages these distances weighted by the FB's
+soft cluster membership. **Lower values mean the FB is better represented in
+the reference.** There is no established cut-off; section 8.5 gives the range
+of real heart nuclei.
+
+```{r mapping-metric, fig.width=10, fig.height=6}
+p_mapping_metric <- plot_distribution(
+  "mapping_metric", "Mapping metric (Mahalanobis distance)",
+  "Distance of microtissue FBs from the reference",
+  "Symphony calcPerCellMappingMetric; lower = better represented; no threshold applied.",
+  thresholds = FALSE, bounded = FALSE
+)
+print(p_mapping_metric)
+save_figure(p_mapping_metric, "14_Additional_mapping_metric", 10, 6)
+mapping_metric_summary <- do.call(rbind, lapply(
+  split(mapping_results, mapping_results$treatment, drop = TRUE),
+  function(z) data.frame(
+    treatment = as.character(z$treatment[1]), n_FBs = nrow(z),
+    median_mapping_metric = stats::median(z$mapping_metric),
+    q25_mapping_metric = unname(stats::quantile(z$mapping_metric, 0.25)),
+    q75_mapping_metric = unname(stats::quantile(z$mapping_metric, 0.75))
+  )))
+rownames(mapping_metric_summary) <- NULL
+show_table(mapping_metric_summary)
+save_table(mapping_metric_summary, "10_Mapping_metric_summary.csv")
+```
+
+## 8.5. Additional: mapping metric compared with real heart nuclei
+
+**Additional figure.** The left panel shows the mapping metric of the held-out
+heart's nuclei by their published broad type, which is the range that real
+heart nuclei reach in this reference. The right panel shows the microtissue
+FBs by their mapped broad identity, with libraries pooled (values per library
+are exported). Microtissue FBs mapped to pericytes at distances similar to
+real heart pericytes resemble them as closely as real pericytes resemble the
+reference; clearly larger distances mean that *Pericyte* is only the closest
+of the available labels.
+
+```{r metric-benchmark, fig.width=12, fig.height=6.5}
+microtissue_metric <- data.frame(
+  panel = "Microtissue FBs (by mapped identity)",
+  group = as.character(mapping_results$mapped_broad),
+  mapping_metric = mapping_results$mapping_metric,
+  stringsAsFactors = FALSE
+)
+metric_compare <- microtissue_metric
+if (!is.null(heart)) {
+  heart_metric <- data.frame(
+    panel = paste0("Heart nuclei, ", heart_patient, " (by published type)"),
+    group = heart$published_celltype,
+    mapping_metric = heart$mapping_metric,
+    stringsAsFactors = FALSE
+  )
+  metric_compare <- rbind(heart_metric, microtissue_metric)
+}
+metric_compare$panel <- factor(metric_compare$panel, levels = unique(metric_compare$panel))
+metric_compare$group <- factor(metric_compare$group, levels = broad_levels)
+metric_n <- as.data.frame(table(panel = metric_compare$panel, group = metric_compare$group),
+                          responseName = "n")
+metric_n <- metric_n[metric_n$n > 0, , drop = FALSE]
+plotted_groups <- paste(metric_n$panel, metric_n$group)[metric_n$n >= 3]
+metric_plot <- metric_compare[paste(metric_compare$panel, metric_compare$group) %in% plotted_groups, ,
+                              drop = FALSE]
+label_y <- max(metric_plot$mapping_metric) * 1.08
+
+p_metric_compare <- ggplot(metric_plot, aes(group, mapping_metric, fill = group)) +
+  geom_violin(scale = "width", width = 0.75, colour = NA, alpha = 0.45) +
+  geom_boxplot(width = 0.15, outlier.shape = NA, fill = "white", colour = "grey15") +
+  geom_text(data = metric_n[paste(metric_n$panel, metric_n$group) %in% plotted_groups, ],
+            aes(group, label_y, label = paste0("n = ", fmt_n(n))), inherit.aes = FALSE,
+            size = 3.9, colour = "grey25") +
+  facet_wrap(~ panel, nrow = 1, scales = "free_x") +
+  scale_fill_manual(values = broad_colors, guide = "none") +
+  scale_y_continuous(limits = c(0, label_y * 1.03)) +
+  labs(title = "Mapping metric of microtissue FBs and of real heart nuclei",
+       x = NULL, y = "Mapping metric (Mahalanobis distance)",
+       caption = paste0("Symphony calcPerCellMappingMetric; lower = better represented. ",
+                        "Libraries pooled. Groups with fewer than 3 nuclei are not drawn."))
+print(p_metric_compare)
+save_figure(p_metric_compare, "15_Additional_mapping_metric_versus_heart", 12, 6.5)
+
+metric_by_identity <- do.call(rbind, lapply(
+  split(mapping_results, list(mapping_results$treatment, mapping_results$mapped_broad), drop = TRUE),
+  function(z) data.frame(
+    source = "Microtissue", treatment = as.character(z$treatment[1]),
+    group = as.character(z$mapped_broad[1]), n_nuclei = nrow(z),
+    median_mapping_metric = stats::median(z$mapping_metric),
+    q25_mapping_metric = unname(stats::quantile(z$mapping_metric, 0.25)),
+    q75_mapping_metric = unname(stats::quantile(z$mapping_metric, 0.75)),
+    stringsAsFactors = FALSE
+  )))
+if (!is.null(heart)) {
+  metric_by_identity <- rbind(do.call(rbind, lapply(
+    split(heart, heart$published_celltype),
+    function(z) data.frame(
+      source = paste0("Heart ", heart_patient), treatment = NA_character_,
+      group = z$published_celltype[1], n_nuclei = nrow(z),
+      median_mapping_metric = stats::median(z$mapping_metric),
+      q25_mapping_metric = unname(stats::quantile(z$mapping_metric, 0.25)),
+      q75_mapping_metric = unname(stats::quantile(z$mapping_metric, 0.75)),
+      stringsAsFactors = FALSE
+    ))), metric_by_identity)
+}
+rownames(metric_by_identity) <- NULL
+show_table(metric_by_identity, page_length = 15L)
+save_table(metric_by_identity, "11_Mapping_metric_by_identity_and_heart.csv")
+```
+
+## 8.6. Additional: Symphony mapping metric per subcluster
+
+**Additional figure.** Symphony's per-cluster metric
+(`calcPerClusterMappingMetric`) summarises each existing FB subcluster, with
+libraries pooled. Symphony finds the reference cluster centroid most similar
+to the subcluster's centre in the projected (uncorrected) PCs and computes the
+Mahalanobis distance between the two using the covariance of the subcluster.
+**Lower values mean the subcluster as a whole is better represented.** The
+per-cluster and per-cell metrics are defined differently, so their values are
+not on the same scale. Symphony requires at least twice as many nuclei as PCs
+per subcluster (60 for 30 PCs); smaller subclusters receive no value. This
+section is skipped when no subcluster column is set in section 2.2.
+
+```{r cluster-mapping-metric, fig.width=11, fig.height=5.5}
+cluster_metric <- NULL
+if (is.null(cluster_lookup)) {
+  cat("No FB subcluster column selected; this figure is skipped.\n")
+} else {
+  cluster_metric <- mapped$cluster_metric
+  names(cluster_metric) <- c("fb_cluster", "distance_score")
+  min_cluster_size <- 2L * nrow(reference$Z_corr)   # Symphony default u = 2
+  cluster_metric <- merge(cluster_lookup[, c("fb_cluster", "cluster_label", "n_nuclei")],
+                          cluster_metric, by = "fb_cluster", all.x = TRUE, sort = FALSE)
+  cluster_metric <- cluster_metric[match(cluster_lookup$fb_cluster, cluster_metric$fb_cluster), ]
+  rownames(cluster_metric) <- NULL
+  cluster_metric$row_label <- factor(
+    paste0(cluster_metric$cluster_label, " (n = ", fmt_n(cluster_metric$n_nuclei), ")"),
+    levels = rev(paste0(cluster_metric$cluster_label, " (n = ", fmt_n(cluster_metric$n_nuclei), ")"))
+  )
+  cluster_plot <- cluster_metric[is.finite(cluster_metric$distance_score), , drop = FALSE]
+  if (nrow(cluster_plot)) {
+    p_cluster_metric <- ggplot(cluster_plot, aes(distance_score, row_label)) +
+      geom_col(width = 0.7, fill = broad_colors[[fibroblast_label]]) +
+      geom_text(aes(label = formatC(distance_score, format = "f", digits = 1)),
+                hjust = -0.15, size = 3.9) +
+      scale_x_continuous(expand = expansion(mult = c(0, 0.15))) +
+      labs(title = "Distance of each FB subcluster from the reference",
+           x = "Cluster distance score (Mahalanobis)", y = NULL,
+           caption = paste0("Symphony calcPerClusterMappingMetric; libraries pooled.\n",
+                            "Subclusters with fewer than ", min_cluster_size,
+                            " nuclei have no value.")) +
+      theme(plot.title.position = "plot", plot.caption.position = "plot")
+    print(p_cluster_metric)
+    save_figure(p_cluster_metric, "16_Additional_subcluster_mapping_metric", 11,
+                max(4.5, 2.4 + 0.7 * nrow(cluster_lookup)))
+  } else {
+    cat("No subcluster is large enough for the per-cluster metric.\n")
+  }
+  show_table(cluster_metric[, c("fb_cluster", "cluster_label", "n_nuclei", "distance_score")])
+  save_table(cluster_metric[, c("fb_cluster", "cluster_label", "n_nuclei", "distance_score")],
+             "12_Subcluster_mapping_metric.csv")
+}
+```
+
+# 9. Differences between conditions
+
+## 9.1. Percentage-point differences
+
+The four libraries form a 2 x 2 design: microtissues without (CMF) or with
+macrophages (CMFHM), each without (NC) or with TGF-beta1. Four contrasts are
+calculated, each changing only one factor:
+
+| Contrast | Question |
+|:--|:--|
+| CMF TGF minus CMF NC | TGF-beta1 effect without macrophages |
+| CMFHM TGF minus CMFHM NC | TGF-beta1 effect with macrophages |
+| CMFHM NC minus CMF NC | Macrophage effect without TGF-beta1 |
+| CMFHM TGF minus CMF TGF | Macrophage effect with TGF-beta1 |
+
+Differences are the percentage of FBs mapping to a label in the first named
+library minus the same percentage in the second. Percentages within a library
+sum to 100%, so an increase in one label is necessarily balanced by decreases
+elsewhere. `one_nucleus_pp_target` and `one_nucleus_pp_reference` state how
+many percentage points a single FB represents in each library; with fewer than
+100 FBs in CMFHM NC, differences of a few percentage points rest on very few
+nuclei.
+
+```{r treatment-contrasts}
+contrast_plan <- data.frame(
+  contrast = c("TGF_in_CMF", "TGF_in_CMFHM", "Mac_in_NC", "Mac_in_TGF"),
+  target = c("CMF_TGF", "CMFHM_TGF", "CMFHM_NC", "CMFHM_TGF"),
+  reference = c("CMF_NC", "CMFHM_NC", "CMF_NC", "CMF_TGF"),
+  stringsAsFactors = FALSE
+)
+if (!all(c(contrast_plan$target, contrast_plan$reference) %in% treatment_levels)) {
+  stop("contrast_plan refers to libraries that are not in treatment_levels: ",
+       paste(setdiff(c(contrast_plan$target, contrast_plan$reference), treatment_levels),
+             collapse = ", "))
+}
+contrast_labels <- setNames(
+  c("TGF-beta1 effect\n(CMF TGF minus CMF NC)",
+    "TGF-beta1 effect\n(CMFHM TGF minus CMFHM NC)",
+    "Macrophage effect\n(CMFHM NC minus CMF NC)",
+    "Macrophage effect\n(CMFHM TGF minus CMF TGF)"),
+  contrast_plan$contrast
+)
+
+make_contrasts <- function(counts) {
+  out <- do.call(rbind, lapply(seq_len(nrow(contrast_plan)), function(i) {
+    a <- counts[counts$treatment == contrast_plan$target[i], , drop = FALSE]
+    b <- counts[counts$treatment == contrast_plan$reference[i], , drop = FALSE]
+    b <- b[match(a$mapped_label, b$mapped_label), , drop = FALSE]
+    data.frame(
+      contrast = contrast_plan$contrast[i], mapped_label = a$mapped_label,
+      n_target = a$n_nuclei, denominator_target = a$denominator_nuclei,
+      n_reference = b$n_nuclei, denominator_reference = b$denominator_nuclei,
+      percent_target = a$percent, percent_reference = b$percent,
+      difference_percentage_points = a$percent - b$percent,
+      one_nucleus_pp_target = a$one_nucleus_percentage_points,
+      one_nucleus_pp_reference = b$one_nucleus_percentage_points
+    )
+  }))
+  rownames(out) <- NULL
+  out
+}
+contrasts_primary <- make_contrasts(label_counts)
+contrasts_strict <- make_contrasts(label_counts_strict)
+contrasts_broad <- make_contrasts(broad_counts)
+save_table(contrasts_primary, "13_Condition_differences_primary.csv")
+save_table(contrasts_strict, paste0("13_Condition_differences_strict", strict_threshold, ".csv"))
+save_table(contrasts_broad, "13_Condition_differences_broad_identity.csv")
+show_table(contrasts_primary[contrasts_primary$n_target + contrasts_primary$n_reference > 0, ],
+           page_length = 15L)
+```
+
+The plot shows every label observed in any library, arranged as the design:
+the TGF-beta1 effects in the top row (without and with macrophages), the
+macrophage effects in the bottom row (without and with TGF-beta1). All four
+contrasts share one symmetric x-axis, so their magnitudes can be compared
+directly.
+
+```{r treatment-contrast-plot, fig.width=14, fig.height=11}
+contrast_plot <- contrasts_primary[contrasts_primary$mapped_label %in% observed_labels, ,
+                                   drop = FALSE]
+contrast_plot$label_plot <- factor(as.character(contrast_plot$mapped_label),
+                                   levels = rev(observed_labels))
+contrast_plot$panel <- factor(contrast_labels[contrast_plot$contrast],
+                              levels = contrast_labels[contrast_plan$contrast])
+rounded_difference <- round(contrast_plot$difference_percentage_points, 1)
+contrast_plot$direction <- ifelse(rounded_difference > 0, "higher",
+                                  ifelse(rounded_difference < 0, "lower", "none"))
+contrast_plot$label <- ifelse(rounded_difference == 0, "0.0", sprintf("%+.1f", rounded_difference))
+x_range <- max(1, abs(contrast_plot$difference_percentage_points), na.rm = TRUE) * 1.35
+
+p_contrasts <- ggplot(contrast_plot, aes(difference_percentage_points, label_plot)) +
+  geom_vline(xintercept = 0, colour = "grey60", linewidth = 0.4) +
+  geom_segment(aes(x = 0, xend = difference_percentage_points, yend = label_plot,
+                   colour = direction), linewidth = 0.9) +
+  geom_point(aes(colour = direction), size = 3.2) +
+  geom_text(aes(label = label, hjust = ifelse(difference_percentage_points >= 0, -0.3, 1.3)),
+            size = 3.8, colour = "grey15") +
+  facet_wrap(~ panel, nrow = 2) +
+  scale_colour_manual(values = c(higher = "grey10", lower = "grey50", none = "grey75"),
+                      guide = "none") +
+  scale_x_continuous(limits = c(-x_range, x_range)) +
+  labs(title = "Differences in mapped reference labels between conditions",
+       x = "Difference (percentage points)", y = NULL,
+       caption = paste0("One pooled library per condition; descriptive differences without ",
+                        "statistical testing. Broad-identity differences are exported.")) +
+  theme(plot.title.position = "plot", plot.caption.position = "plot",
+        strip.text = element_text(size = 11.5))
+print(p_contrasts)
+save_figure(p_contrasts, "17_Condition_differences_FB_labels", 14, 11)
+```
+
+# 10. Compact results for later reports
+
+## 10.1. Saved files
+
+The per-FB results contain the library, the FB subcluster (if set), the
+predicted reference label with its confidence, both uncertainty assignments,
+the broad identity, the Symphony mapping metric, the reference UMAP
+coordinates and, if available, the identity from the all-cell-type mapping.
+The corrected embedding of each FB is saved alongside, together with the
+reference UMAP background, so later reports need not load the reference. No
+Seurat object is saved. All files are written to
+`MT_Integration/output/Mapping/FB_NC_TGF/`.
+
+| File | Contents |
+|:--|:--|
+| `objects/Kuppe_Symphony_FB_query_mapping_results.rds` | Per-FB results, corrected embedding, reference background, colours, settings and summary tables |
+| `objects/Kuppe_Symphony_FB_mapping_cache.rds` | Raw Symphony output, used for reuse on later builds |
+| `tables/14_FB_mapping_per_nucleus.csv` | Per-FB results |
+| `tables/*.csv`, `figures/*` | Summary tables and figures from this report |
+
+```{r save-results}
+per_nucleus_export <- mapping_results
+for (column in c("treatment", "mapped_label", "mapped_label_strict", "mapped_broad")) {
+  per_nucleus_export[[column]] <- as.character(per_nucleus_export[[column]])
+}
+save_table(per_nucleus_export, "14_FB_mapping_per_nucleus.csv")
+
+corrected_embedding <- t(mapped$corrected_embedding)
+rownames(corrected_embedding) <- query_ids
+compact_results <- list(
+  description = paste("Microtissue FBs mapped with Symphony onto the patient-corrected",
+                      "Kuppe fibroblast and mural cell reference."),
+  created = Sys.time(),
+  per_nucleus = mapping_results,
+  corrected_embedding = corrected_embedding,
+  reference_background = reference_background,
+  reference_composition = reference_composition,
+  reference_summary = reference_summary,
+  identity_levels = identity_levels,
+  identity_colors = identity_colors,
+  broad_colors = broad_colors,
+  treatment_colors = treatment_colors,
+  settings = list(knn_k = knn_k, uncertain_threshold = uncertain_threshold,
+                  strict_threshold = strict_threshold,
+                  treatment_levels = treatment_levels,
+                  contrast_plan = contrast_plan,
+                  fb_cluster_column = fb_cluster_column,
+                  fb_cluster_names_column = fb_cluster_names_column,
+                  normalization = "Seurat NormalizeData, LogNormalize, scale factor 10000",
+                  query_covariates = "none"),
+  summaries = list(
+    counts_primary = label_counts, counts_strict = label_counts_strict,
+    counts_broad = broad_counts, heart_baseline = heart_broad,
+    counts_by_subcluster_and_library = cluster_by_treatment,
+    label_by_all_celltype_identity = broad_label,
+    contrasts_primary = contrasts_primary, contrasts_strict = contrasts_strict,
+    contrasts_broad = contrasts_broad,
+    mapping_metric = mapping_metric_summary, mapping_metric_by_identity = metric_by_identity,
+    subcluster_metric = cluster_metric
+  ),
+  provenance = list(mapping_signature = mapping_signature, query_rds = query_rds,
+                    query_md5 = query_md5, reference_rds = reference_rds,
+                    reference_validation = if (use_validation) validation_files else NA_character_)
+)
+saveRDS(compact_results, results_file, compress = "gzip")
+saved <- c(results_file, mapping_cache_file)
+show_table(data.frame(file = basename(saved),
+                      size_MiB = round(file.info(saved)$size / 1024^2, 2)))
+```
+
+## 10.2. Provenance
+
+```{r provenance}
+provenance <- data.frame(
+  query_rds = query_rds, query_md5 = query_md5,
+  n_query_FBs = nrow(mapping_results),
+  fb_cluster_column = if (is.null(fb_cluster_column)) "none" else fb_cluster_column,
+  reference = reference_rds,
+  reference_signature = reference$build_info$signature,
+  reference_validation = if (use_validation) validation_files else "none",
+  mapping_signature = mapping_signature,
+  mapping_status = if (reuse_mapping) "Reused saved mapping" else "Mapped in this run",
+  mapping_created = as.character(mapping_raw$created),
+  knn_k = knn_k, uncertain_threshold = uncertain_threshold,
+  strict_threshold = strict_threshold,
+  Seurat = as.character(utils::packageVersion("Seurat")),
+  symphony = as.character(utils::packageVersion("symphony")),
+  uwot = as.character(utils::packageVersion("uwot")),
+  report_time = format(Sys.time(), tz = "Europe/Zurich", usetz = TRUE),
+  stringsAsFactors = FALSE
+)
+if (export_results) {
+  utils::write.csv(provenance, file.path(output_dirs[["provenance"]], "Mapping_provenance.csv"),
+                   row.names = FALSE, fileEncoding = "UTF-8")
+  writeLines(capture.output(utils::sessionInfo()),
+             file.path(output_dirs[["provenance"]], "sessionInfo.txt"))
+}
+show_table(data.frame(field = names(provenance), value = unlist(provenance[1, ]),
+                      row.names = NULL), page_length = 20L)
+```
+
+## 10.3. Session information
+
+```{r session-information}
+utils::sessionInfo()
+```
+
+# 11. Interpretation notes
+
+Read percentages together with their counts. None of the differences is a
+tested effect, because each condition is one pooled library. The FB numbers
+differ strongly between libraries; in the smallest one (CMFHM NC, fewer than
+100 FBs) a difference of a few percentage points rests on a handful of nuclei.
+
+A mapped fibroblast state means that the closest adult reference fibroblasts
+mostly carry that state; it describes resemblance, not the same cell state in
+vivo. Assignments to pericytes or vSMCs are interpreted against the heart
+baseline of section 7.4 and the distances of section 8.5. A mural assignment
+above the baseline, at distances within the range of real heart mural cells,
+indicates a mural-like expression profile in that part of the microtissue FBs.
+Whether this reflects a pre-existing subpopulation of the fibroblasts used to
+build the microtissues, a change acquired in the microtissue, or an effect of
+TGF-beta1 or of the macrophages cannot be distinguished from one time point and
+one library per condition.
+
+The 2 x 2 design allows each effect to be seen twice: the TGF-beta1 effect
+without and with macrophages, and the macrophage effect without and with
+TGF-beta1. A shift that points in the same direction in both contrasts of a
+pair is more convincing than one seen in a single contrast. A TGF-beta1 effect
+that differs clearly between CMF and CMFHM suggests that the macrophages modify
+the fibroblast response to TGF-beta1, but with one library per condition this
+remains descriptive.
+
+*Fibroblast, no published state* is a technical label of the reference, not a
+biological state. FBs mapping there resemble reference fibroblasts that Kuppe
+et al. did not assign to a state, and should be reported as unassigned.
+
+# 12. References
+
+Kuppe C, Ramirez Flores RO, Li Z, et al. Spatial multi-omic map of human
+myocardial infarction. *Nature* 608, 766–777 (2022).
+<https://doi.org/10.1038/s41586-022-05060-x>
+
+Korsunsky I, Millard N, Fan J, et al. Fast, sensitive and accurate integration
+of single-cell data with Harmony. *Nature Methods* 16, 1289–1296 (2019).
+<https://doi.org/10.1038/s41592-019-0619-0>
+
+Kang JB, Nathan A, Weinand K, et al. Efficient and precise single-cell
+reference atlas mapping with Symphony. *Nature Communications* 12, 5890 (2021).
+<https://doi.org/10.1038/s41467-021-25957-x>
+
+Hao Y, Stuart T, Kowalski MH, et al. Dictionary learning for integrative,
+multimodal and scalable single-cell analysis. *Nature Biotechnology* 42,
+293–304 (2024). <https://doi.org/10.1038/s41587-023-01767-y>

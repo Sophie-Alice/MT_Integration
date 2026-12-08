@@ -1,0 +1,2900 @@
+---
+title: "Human cardiac tissue reference — Kuppe snRNA-seq"
+subtitle: "Checkpoint 1: inspect the processed object before reference mapping"
+output:
+  workflowr::wflow_html:
+    toc: true
+    toc_float:
+      collapsed: true
+      smooth_scroll: true
+    toc_depth: 3
+    code_folding: hide
+---
+
+# 1. Overview
+
+## 1.1. Purpose of this checkpoint
+
+This report inspects the processed **human cardiac tissue snRNA-seq** object
+from Kuppe et al. (2022), *Spatial multi-omic map of human myocardial infarction*.
+The intended input is `snRNA-seq-submission.h5ad` from Zenodo, or the complete
+**All-snRNA** H5AD from the corresponding CELLxGENE collection.
+
+The first checkpoint answers four questions:
+
+1. Which expression representations are stored in the file?
+2. Which published annotations, donors, samples and tissue contexts are available?
+3. Are fibroblasts (FBs), cardiomyocytes (CMs) and myeloid cells (MYs)
+   recognisable in the supplied labels?
+4. Which information must be clarified before a mapping reference can be built?
+
+The code **reads the source file without modifying it**. It does not change QC,
+filter nuclei, assign new biological identities, normalize expression, perform
+integration, build a Seurat object, or map the microtissues. The source expression
+matrices remain on disk; only metadata, small coordinate arrays and bounded
+samples of stored expression values are read into memory.
+
+## 1.2. What needs human review
+
+Published metadata names are not assumed to be identical between Zenodo and
+CELLxGENE releases. The report proposes columns for diagnostic plots and marks
+them as **provisional**. Review their actual values at the end of the report.
+In particular, a library/sample ID is not automatically a donor ID, a regional
+label is not automatically a clinical diagnosis, and a cluster number is not a
+validated cell state.
+
+In the current public CELLxGENE metadata, `disease`, `major_labl` (tissue zone)
+and `patient_group` (myogenic/ischemic/fibrotic) describe different aspects of
+the samples. **Myogenic does not mean healthy donor.** This report audits these
+separately when those fields are present. Names in the older Zenodo object may differ.
+
+Non-negative, integer-like expression values are **compatible with counts**;
+a small sample of such values cannot establish that an entire matrix contains
+original UMI counts. Likewise, an AnnData `raw` group is not proof of raw counts.
+No expression representation is approved for differential expression here.
+
+## 1.3. Project structure and style
+
+Put this Rmd in your workflowr project's `analysis/` folder. Results are
+written **outside the workflowr project**, under
+`MT_Integration/output/Kuppe_reference/Checkpoint1/`, so that large files are
+not part of the website repository; the prepared RNA reference used by the
+later reports is written to `MT_Integration/output/Kuppe_reference/RNA_reference/`.
+Titles, numbered sections, classic plotting theme and CM/FB/MY colours follow
+the project's CellChat report. Tissue conditions keep their supplied names;
+they are not recoded as NC or TGF.
+
+# 2. Reproducible setup
+
+## 2.1. Packages and options
+
+Run package installation separately in the project's R environment if required:
+
+```{r installation-not-run, eval=FALSE}
+# install.packages(c("here", "ggplot2", "knitr", "scales", "DT", "zip"))
+# if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager")
+# BiocManager::install("rhdf5", ask = FALSE, update = FALSE)
+# workflowr is already used by this project. No Python environment is needed.
+```
+
+```{r kuppe-setup, include=FALSE}
+library(ggplot2)
+knitr::opts_chunk$set(
+  echo = TRUE, message = FALSE, warning = TRUE, error = FALSE,
+  cache = FALSE, fig.align = "center", dpi = 250,
+  fig.width = 10, fig.height = 6, out.width = "100%"
+)
+required_packages <- c("here", "rhdf5", "ggplot2", "knitr", "scales", "zip")
+missing_packages <- required_packages[!vapply(
+  required_packages, requireNamespace, logical(1), quietly = TRUE
+)]
+if (length(missing_packages)) {
+  stop("Install missing packages before knitting: ", paste(missing_packages, collapse = ", "))
+}
+analysis_seed <- 123L
+set.seed(analysis_seed)
+options(mc.cores = 1L)
+
+broad_colors <- c(CM = "#005EA8", FB = "#9F1C67", MY = "#FFD966",
+                  Other = "#C8CDD2", Ambiguous = "#757575")
+paper_theme <- function(base_size = 11) {
+  theme_classic(base_size = base_size) + theme(
+    plot.title = element_text(face = "bold", size = base_size + 2, margin = margin(b = 7)),
+    plot.subtitle = element_text(colour = "grey35", margin = margin(b = 9)),
+    plot.caption = element_text(size = base_size - 2, colour = "grey40", hjust = 0,
+                                margin = margin(t = 9)),
+    axis.text = element_text(colour = "grey15"),
+    legend.title = element_text(face = "bold"),
+    strip.background = element_rect(fill = "grey96", colour = NA),
+    strip.text = element_text(face = "bold"),
+    panel.spacing = grid::unit(1, "lines"),
+    plot.margin = margin(10, 12, 10, 10)
+  )
+}
+theme_set(paper_theme())
+
+# Rotate the labels of all discrete x-axes (e.g. library names) by 45 degrees,
+# so they do not overlap. Numeric axes are not affected.
+scale_x_discrete <- function(..., guide = ggplot2::guide_axis(angle = 45)) {
+  ggplot2::scale_x_discrete(..., guide = guide)
+}
+
+wrap_text <- function(x, width = 42) {
+  vapply(as.character(x), function(z) paste(strwrap(z, width), collapse = "\n"), character(1))
+}
+show_table <- function(x, page_length = 12L) {
+  if (!ncol(x) || !nrow(x)) return(knitr::asis_output("No entries available for this diagnostic.\n\n"))
+  if (knitr::is_html_output() && requireNamespace("DT", quietly = TRUE)) {
+    DT::datatable(as.data.frame(x), rownames = FALSE, filter = "top", escape = TRUE,
+      extensions = "Buttons", options = list(dom = "Bfrtip", buttons = c("copy", "csv"),
+        pageLength = page_length, scrollX = TRUE, autoWidth = TRUE))
+  } else {
+    knitr::kable(utils::head(x, 50L), row.names = FALSE)
+  }
+}
+```
+
+## 2.2. Input path and output folders
+
+**Fill in `reference_h5ad` below.** The optional metadata overrides can remain
+empty for this first run. Do not point this at a `Visium_...h5ad` or snATAC file.
+
+Outputs are written outside the workflowr project, to
+`MT_Integration/output/Kuppe_reference/Checkpoint1/`, so that large files are
+not part of the website repository. `output_root` is the `output/` folder next
+to the workflowr project and is defined the same way in every report.
+
+```{r kuppe-paths}
+reference_h5ad <- "/scratch/sopwag/CardiacInfarction/Kuppe_2022_snRNA-seq_processed.h5ad"  # ADD THE ABSOLUTE PATH TO YOUR DOWNLOADED snRNA H5AD HERE.
+
+# Optional overrides after inspecting checkpoint 1. Empty = propose automatically.
+metadata_overrides <- list(annotation = "", sample = "", donor = "", context = "",
+                           region = "", study_group = "")
+embedding_override <- ""  # Empty = prefer an existing UMAP; no new embedding is calculated.
+
+max_plot_nuclei <- 50000L  # Plotting only; all metadata enter the exported counts.
+max_plot_labels <- 30L
+max_level_export <- 200L
+matrix_sample_blocks <- 5L
+matrix_sample_block_size <- 256L
+compute_source_md5 <- FALSE  # TRUE reads the whole large file once; optional.
+
+project_dir <- normalizePath(here::here(), mustWork = TRUE)
+if (!dir.exists(file.path(project_dir, "analysis"))) {
+  stop("Open the workflowr project first. Expected analysis/ in: ", project_dir)
+}
+# Large outputs live outside the workflowr project, so they are not pushed to GitHub:
+# /home/sopwag/Gabi_Project_Setup/MT_Integration/output
+output_root <- file.path(dirname(project_dir), "output")
+dir.create(output_root, recursive = TRUE, showWarnings = FALSE)
+output_root <- normalizePath(output_root, mustWork = TRUE)
+
+if (!is.character(reference_h5ad) || length(reference_h5ad) != 1L ||
+    is.na(reference_h5ad) || !nzchar(trimws(reference_h5ad))) {
+  stop("Set reference_h5ad in section 2.2 to the absolute path of your snRNA H5AD.")
+}
+if (!file.exists(reference_h5ad) || dir.exists(reference_h5ad)) {
+  stop("Input H5AD does not exist: ", reference_h5ad)
+}
+if (!grepl("[.]h5ad$", reference_h5ad, ignore.case = TRUE)) stop("Expected an .h5ad file.")
+if (grepl("^Visium[_.-]|snATAC", basename(reference_h5ad), ignore.case = TRUE)) {
+  stop("This filename identifies a spatial or snATAC object. Choose the complete snRNA H5AD instead.")
+}
+reference_h5ad <- normalizePath(reference_h5ad, mustWork = TRUE)
+source_info_before <- file.info(reference_h5ad)
+if (is.na(source_info_before$size) || source_info_before$size <= 0) stop("Input file is empty.")
+stopifnot(max_plot_nuclei >= 1L, max_plot_labels >= 2L,
+          matrix_sample_blocks >= 1L, matrix_sample_block_size >= 1L)
+
+output_dir <- file.path(output_root, "Kuppe_reference", "Checkpoint1")
+output_dirs <- setNames(file.path(output_dir, c("tables", "plots", "objects", "review")),
+                        c("tables", "plots", "objects", "review"))
+for (d in output_dirs) {
+  dir.create(d, recursive = TRUE, showWarnings = FALSE)
+  if (!dir.exists(d) || file.access(d, 2) != 0L) stop("Cannot write to: ", d)
+}
+review_export_files <- character()
+save_table <- function(x, stem) {
+  destination <- file.path(output_dirs[["tables"]], paste0(stem, ".csv"))
+  utils::write.csv(x, destination, row.names = FALSE,
+                   na = "", fileEncoding = "UTF-8")
+  review_export_files <<- unique(c(review_export_files, destination))
+}
+save_plot <- function(p, stem, width = 10, height = 6) {
+  png_path <- file.path(output_dirs[["plots"]], paste0(stem, ".png"))
+  ggplot2::ggsave(png_path, p,
+                  width = width, height = height, dpi = 300, bg = "white", limitsize = FALSE)
+  ggplot2::ggsave(file.path(output_dirs[["plots"]], paste0(stem, ".pdf")), p,
+                  width = width, height = height, useDingbats = FALSE, limitsize = FALSE)
+  review_export_files <<- unique(c(review_export_files, png_path))
+}
+cat("Project:", project_dir, "\nInput:", reference_h5ad,
+    "\nFile size:", round(source_info_before$size / 1024^3, 2), "GiB",
+    "\nOutput root:", output_root,
+    "\nOutput:", output_dir, "\n")
+```
+
+## 2.3. Read-only H5AD inspection helpers
+
+These helpers handle current AnnData categorical columns and the legacy
+`__categories` layout used by older H5AD exports. Expression matrices are never
+read in full. An unsupported metadata column is recorded instead of silently
+decoded as a biological label.
+
+```{r kuppe-hdf5-helpers, include=FALSE}
+h5_path <- function(group, name) {
+  paste0(if (group == "/") "" else sub("/$", "", group), "/", name)
+}
+h5_inventory <- rhdf5::h5ls(reference_h5ad, recursive = TRUE, all = TRUE)
+h5_inventory$path <- mapply(h5_path, h5_inventory$group, h5_inventory$name,
+                           USE.NAMES = FALSE)
+h5_exists <- function(path) path %in% h5_inventory$path || identical(path, "/")
+h5_row <- function(path) h5_inventory[h5_inventory$path == path, , drop = FALSE]
+h5_children <- function(path) h5_inventory[h5_inventory$group == path, , drop = FALSE]
+h5_attrs <- function(path) {
+  tryCatch(rhdf5::h5readAttributes(reference_h5ad, path), error = function(e) list())
+}
+h5_vector <- function(path) {
+  x <- rhdf5::h5read(reference_h5ad, path)
+  if (is.list(x) && !is.data.frame(x)) stop("Not a simple vector: ", path)
+  as.vector(x)
+}
+h5_dims <- function(path) {
+  z <- h5_row(path)
+  if (!nrow(z) || !nzchar(trimws(as.character(z$dim[1])))) return(numeric())
+  as.numeric(strsplit(gsub(" ", "", as.character(z$dim[1])), "x", fixed = TRUE)[[1]])
+}
+read_h5_column <- function(path, legacy_categories = NULL) {
+  node <- h5_row(path)
+  if (!nrow(node)) stop("Missing column: ", path)
+  if (node$otype[1] == "H5I_DATASET") {
+    x <- h5_vector(path)
+    if (is.null(legacy_categories)) return(x)
+    categories <- h5_vector(legacy_categories)
+    codes <- as.numeric(x)
+  } else if (h5_exists(paste0(path, "/codes")) && h5_exists(paste0(path, "/categories"))) {
+    codes <- as.numeric(h5_vector(paste0(path, "/codes")))
+    categories <- h5_vector(paste0(path, "/categories"))
+  } else if (h5_exists(paste0(path, "/values")) && h5_exists(paste0(path, "/mask"))) {
+    x <- h5_vector(paste0(path, "/values"))
+    mask <- as.logical(h5_vector(paste0(path, "/mask")))
+    if (length(x) != length(mask)) stop("Invalid nullable column: ", path)
+    x[mask] <- NA
+    return(x)
+  } else stop("Unsupported metadata encoding at ", path)
+  if (any(!is.na(codes) & (codes < -1 | codes >= length(categories) | codes != floor(codes)))) {
+    stop("Invalid zero-based categorical codes at ", path)
+  }
+  out <- rep(NA_character_, length(codes))
+  ok <- !is.na(codes) & codes >= 0
+  out[ok] <- as.character(categories[codes[ok] + 1L])
+  factor(out, levels = as.character(categories), ordered = isTRUE(h5_attrs(path)$ordered))
+}
+read_h5_frame <- function(path) {
+  if (!h5_exists(path)) return(NULL)
+  node <- h5_row(path)
+  if (node$otype[1] == "H5I_DATASET") {
+    # Older structured/compound dataframe exports.
+    x <- as.data.frame(rhdf5::h5read(reference_h5ad, path), stringsAsFactors = FALSE)
+    index_name <- intersect(c("_index", "index"), names(x))
+    if (length(index_name)) {
+      ids <- as.character(x[[index_name[1]]]); x[[index_name[1]]] <- NULL
+    } else stop("Cannot identify dataframe index in compound object: ", path)
+    return(list(data = x, ids = ids, issues = data.frame(column = character(), issue = character())))
+  }
+  attrs <- h5_attrs(path)
+  children <- h5_children(path)$name
+  index_name <- as.character(unlist(attrs[["_index"]], use.names = FALSE))
+  if (!length(index_name)) index_name <- intersect(c("_index", "index"), children)[1]
+  if (length(index_name) != 1L || is.na(index_name) || !h5_exists(paste0(path, "/", index_name))) {
+    stop("Cannot identify AnnData index in: ", path)
+  }
+  ids <- as.character(h5_vector(paste0(path, "/", index_name)))
+  columns <- as.character(unlist(attrs[["column-order"]], use.names = FALSE))
+  if (!length(columns)) columns <- setdiff(children, c(index_name, "__categories"))
+  columns <- unique(setdiff(columns, c(index_name, "__categories")))
+  values <- list(); issues <- list()
+  for (nm in columns) {
+    old_categories <- paste0(path, "/__categories/", nm)
+    value <- tryCatch(read_h5_column(paste0(path, "/", nm),
+      if (h5_exists(old_categories)) old_categories else NULL), error = identity)
+    if (inherits(value, "error") || length(value) != length(ids)) {
+      issues[[length(issues) + 1L]] <- data.frame(column = nm,
+        issue = if (inherits(value, "error")) conditionMessage(value) else "Length differs from index")
+    } else values[[nm]] <- value
+  }
+  x <- as.data.frame(values, optional = TRUE, stringsAsFactors = FALSE)
+  if (!length(values)) x <- data.frame(row.names = seq_along(ids))
+  list(data = x, ids = ids, issues = if (length(issues)) do.call(rbind, issues) else
+    data.frame(column = character(), issue = character()))
+}
+display_values <- function(x) {
+  z <- as.character(x)
+  z[is.na(z) | !nzchar(trimws(z))] <- "[missing]"
+  z
+}
+count_values <- function(x, field = "value") {
+  z <- sort(table(display_values(x)), decreasing = TRUE)
+  ans <- data.frame(value = names(z), n_nuclei = as.numeric(z), stringsAsFactors = FALSE)
+  names(ans)[1] <- field
+  ans$percent <- 100 * ans$n_nuclei / sum(ans$n_nuclei)
+  ans
+}
+```
+
+# 3. Source file and object structure {.tabset}
+
+## 3.1. Provenance
+
+```{r kuppe-provenance}
+source_record <- data.frame(
+  input_file = reference_h5ad, file_bytes = source_info_before$size,
+  modified = as.character(source_info_before$mtime), inspected = as.character(Sys.time()),
+  md5 = if (compute_source_md5) unname(tools::md5sum(reference_h5ad)) else "Not calculated",
+  source_paper = "Kuppe et al., Nature 2022; doi:10.1038/s41586-022-05060-x",
+  checkpoint = "Inspection only; not an approved mapping reference",
+  stringsAsFactors = FALSE
+)
+save_table(source_record, "01_source_file")
+show_table(source_record)
+```
+
+## 3.2. HDF5 inventory
+
+This inventory describes file structure; it does not load all stored arrays.
+
+```{r kuppe-inventory}
+save_table(h5_inventory, "02_hdf5_inventory")
+show_table(h5_inventory[, intersect(c("path", "otype", "dclass", "dim"), names(h5_inventory)),
+                         drop = FALSE])
+```
+
+# 4. Expression representations
+
+## 4.1. Dimensions and bounded value samples
+
+`X`, `raw/X` and the entries in `layers/` are audited separately. For sparse
+matrices, the sample consists of small, spaced blocks from the stored `data`
+vector: implicit zeroes are not sampled. For dense matrices, a small leading
+block is read. These are diagnostics, not a full scan or a count validation.
+
+```{r kuppe-matrix-audit}
+matrix_paths <- unique(c(if (h5_exists("/X")) "/X",
+  if (h5_exists("/raw/X")) "/raw/X",
+  if (h5_exists("/layers")) h5_children("/layers")$path))
+audit_matrix <- function(path) {
+  attrs <- h5_attrs(path); node <- h5_row(path)
+  encoding <- as.character(unlist(attrs[["encoding-type"]], use.names = FALSE))
+  if (!length(encoding)) encoding <- as.character(unlist(attrs[["h5sparse_format"]], use.names = FALSE))
+  if (!length(encoding)) encoding <- if (node$otype[1] == "H5I_DATASET") "dense" else "unknown"
+  shape <- as.numeric(unlist(attrs[["shape"]], use.names = FALSE))
+  if (!length(shape)) shape <- as.numeric(unlist(attrs[["h5sparse_shape"]], use.names = FALSE))
+  shape_origin <- "AnnData shape attribute (observations x features)"
+  if (!length(shape) && h5_exists(paste0(path, "/shape"))) shape <- as.numeric(h5_vector(paste0(path, "/shape")))
+  if (!length(shape)) { shape <- h5_dims(path); shape_origin <- "R-facing HDF5 dimensions; orientation not assumed" }
+  value_path <- if (h5_exists(paste0(path, "/data"))) paste0(path, "/data") else path
+  values <- numeric(); sample_note <- "No supported numeric sample"
+  sample_error <- ""
+  tryCatch({
+    dims <- h5_dims(value_path)
+    if (length(dims) == 1L && dims[1] > 0) {
+      block_n <- min(matrix_sample_block_size, dims[1])
+      starts <- unique(round(seq(1, max(1, dims[1] - block_n + 1), length.out = matrix_sample_blocks)))
+      values <- unlist(lapply(starts, function(s) rhdf5::h5read(reference_h5ad, value_path,
+        start = s, count = block_n)), use.names = FALSE)
+      sample_note <- if (value_path != path) "Spaced blocks of stored sparse values; implicit zeros excluded" else
+        "Spaced blocks from a one-dimensional dataset"
+    } else if (length(dims) == 2L && all(dims > 0)) {
+      values <- as.vector(rhdf5::h5read(reference_h5ad, value_path,
+        index = list(seq_len(min(32L, dims[1])), seq_len(min(32L, dims[2])))))
+      sample_note <- "Small leading dense block; not a random or exhaustive sample"
+    }
+  }, error = function(e) { sample_error <<- conditionMessage(e) })
+  if (!is.numeric(values)) values <- numeric()
+  finite <- values[is.finite(values)]
+  integer_like <- length(finite) > 0L && all(abs(finite - round(finite)) <= 1e-6)
+  nonnegative <- length(finite) > 0L && all(finite >= 0)
+  conclusion <- if (!length(finite)) "Unresolved: no finite numeric sample" else if (!nonnegative)
+    "Sample contains negatives: not original non-negative UMI counts" else if (!integer_like)
+    "Sample contains non-integers: transformed or otherwise non-count values" else
+    "Count-compatible sample only: provenance and complete matrix still unverified"
+  data.frame(path = path, encoding = paste(encoding, collapse = ";"),
+    stored_shape = paste(shape, collapse = " x "), shape_origin = shape_origin,
+    sampled_values = length(values), sampled_nonfinite = sum(!is.finite(values)),
+    sampled_min = if (length(finite)) min(finite) else NA_real_,
+    sampled_max = if (length(finite)) max(finite) else NA_real_,
+    sampled_integer_like = integer_like, sampled_nonnegative = nonnegative,
+    interpretation = conclusion, sampling = sample_note, read_issue = sample_error,
+    stringsAsFactors = FALSE)
+}
+matrix_audit <- if (length(matrix_paths)) do.call(rbind, lapply(matrix_paths, audit_matrix)) else
+  data.frame(path = character(), interpretation = character())
+save_table(matrix_audit, "03_expression_representations")
+show_table(matrix_audit)
+```
+
+**Review point:** a count-compatible row is a candidate to investigate, not
+automatic permission to use that representation as raw counts. A matrix named
+`counts` can still require provenance checks. Different representations may
+also contain different feature sets.
+
+# 5. Published metadata and candidate grouping columns {.tabset}
+
+## 5.1. Read observation metadata
+
+```{r kuppe-read-metadata}
+obs_result <- read_h5_frame("/obs")
+if (is.null(obs_result) || !length(obs_result$ids)) stop("No observation metadata found in /obs.")
+metadata <- obs_result$data
+nuclei_ids <- obs_result$ids
+if (anyNA(nuclei_ids) || any(!nzchar(nuclei_ids)) || anyDuplicated(nuclei_ids)) {
+  stop("Observation IDs are missing or duplicated. Resolve this before reference preparation.")
+}
+if (nrow(metadata) != length(nuclei_ids)) stop("Metadata/index length mismatch.")
+metadata_export <- data.frame(nucleus_id = nuclei_ids, metadata, check.names = FALSE)
+save_table(obs_result$issues, "04_metadata_decode_issues")
+cat("Metadata rows:", nrow(metadata), "\nDecoded columns:", ncol(metadata), "\n")
+show_table(utils::head(metadata_export, 12L))
+```
+
+## 5.2. Metadata dictionary
+
+```{r kuppe-metadata-dictionary}
+profile_column <- function(nm) {
+  x <- metadata[[nm]]
+  y <- as.character(x); valid <- !is.na(y) & nzchar(trimws(y))
+  examples <- head(unique(y[valid]), 8L)
+  data.frame(column = nm, class = paste(class(x), collapse = "/"),
+    n_nonmissing = sum(valid), n_missing_or_blank = sum(!valid),
+    n_unique_nonmissing = length(unique(y[valid])),
+    examples = paste(examples, collapse = " | "), stringsAsFactors = FALSE)
+}
+metadata_dictionary <- if (ncol(metadata)) do.call(rbind, lapply(names(metadata), profile_column)) else
+  data.frame(column = character(), class = character(), n_nonmissing = integer(),
+             n_missing_or_blank = integer(), n_unique_nonmissing = integer(), examples = character())
+save_table(metadata_dictionary, "05_metadata_dictionary")
+show_table(metadata_dictionary)
+```
+
+## 5.3. Values of low-cardinality columns
+
+This export helps identify state labels, regions and clinical categories without
+dumping all nuclei into the HTML report. High-cardinality fields are retained
+in the checkpoint RDS rather than expanded into huge HTML tables.
+
+```{r kuppe-metadata-levels}
+level_columns <- metadata_dictionary$column[
+  metadata_dictionary$n_unique_nonmissing <= max_level_export]
+metadata_levels <- if (length(level_columns)) do.call(rbind, lapply(level_columns, function(nm) {
+  z <- count_values(metadata[[nm]])
+  data.frame(column = nm, z, row.names = NULL, stringsAsFactors = FALSE)
+})) else data.frame(column = character(), value = character(), n_nuclei = numeric(), percent = numeric())
+save_table(metadata_levels, "06_metadata_levels")
+show_table(metadata_levels)
+```
+
+## 5.4. Provisional columns for diagnostic plots
+
+The code ranks plausible **column names**, with a small additional check for
+recognisable broad lineage names (fibroblasts, cardiomyocytes, myeloid cells).
+It does not infer a diagnosis from gene expression. The selected fields remain
+provisional until reviewed. A manual override must match an existing metadata
+column exactly.
+
+```{r kuppe-field-proposals}
+role_preferences <- list(
+  annotation = c("cell_type_original", "celltype", "cell_type", "celltype_final", "annotation", "cell_type_fine"),
+  sample = c("sample", "sample_id", "sampleID", "orig.ident", "library_id"),
+  donor = c("donor_id", "patient", "patient_id", "donor", "individual", "subject_id"),
+  context = c("disease", "HF.etiology", "condition", "disease_status", "etiology"),
+  region = c("major_labl", "region", "zone", "tissue_region", "patient_region_id"),
+  study_group = c("patient_group", "tissue_context", "sample_group", "group")
+)
+role_patterns <- c(annotation = "cell.?type|annotat|lineage|cell.?state|cluster",
+  sample = "sample|library|orig[.]ident", donor = "donor|patient|individual|subject",
+  context = "condition|disease|etiology|status", region = "region|zone|major_labl",
+  study_group = "patient_group|tissue_context|sample_group|^group$")
+rank_fields <- function(role) {
+  z <- metadata_dictionary
+  if (!nrow(z)) return(data.frame(role = character(), column = character(), score = numeric()))
+  nm <- tolower(z$column)
+  pref <- match(nm, tolower(role_preferences[[role]]))
+  score <- ifelse(is.na(pref), 0, 100 - pref)
+  score <- score + 10 * grepl(role_patterns[[role]], nm)
+  score[grepl("ontology|_color|_colour|score|percent|fraction", nm)] <- 0
+  if (role == "annotation") {
+    score[z$n_unique_nonmissing < 2L | z$n_unique_nonmissing > 250L] <- 0
+    for (j in seq_len(nrow(z))) {
+      if (score[j] > 0 && any(grepl("fibroblast|cardiomy|myeloid|macrophag",
+                                 as.character(metadata[[z$column[j]]]), ignore.case = TRUE))) score[j] <- score[j] + 5
+    }
+  }
+  score[z$n_nonmissing == 0L] <- 0
+  ans <- data.frame(role = role, column = z$column, score = score, stringsAsFactors = FALSE)
+  ans <- ans[ans$score > 0, , drop = FALSE]
+  ans[order(-ans$score, ans$column), , drop = FALSE]
+}
+field_candidates <- do.call(rbind, lapply(names(role_preferences), rank_fields))
+choose_field <- function(role) {
+  override <- metadata_overrides[[role]]
+  if (is.null(override) || is.na(override)) override <- ""
+  if (nzchar(override)) {
+    if (!override %in% names(metadata)) stop("Unknown override for ", role, ": ", override)
+    return(data.frame(role = role, column = override, selection = "Manual override; still review meaning"))
+  }
+  candidates <- field_candidates[field_candidates$role == role, , drop = FALSE]
+  if (!nrow(candidates)) return(data.frame(role = role, column = NA_character_, selection = "Not identified"))
+  if (nrow(candidates) > 1L && candidates$score[1] == candidates$score[2]) {
+    return(data.frame(role = role, column = NA_character_, selection = "Ambiguous candidates: inspect dictionary"))
+  }
+  data.frame(role = role, column = candidates$column[1], selection = "Provisional automatic proposal")
+}
+field_proposals <- do.call(rbind, lapply(names(role_preferences), choose_field))
+selected_fields <- setNames(field_proposals$column, field_proposals$role)
+save_table(field_candidates, "07_metadata_column_candidates")
+save_table(field_proposals, "08_provisional_fields")
+show_table(field_proposals)
+```
+
+# 6. Tissue composition diagnostics
+
+## 6.1. Supplied annotations
+
+Counts below use the provisional annotation column. No labels are renamed in
+the source metadata. No nuclei are removed. If no suitable column is found,
+the section is skipped and the metadata dictionary remains the review output.
+
+```{r kuppe-annotation-counts, results='asis'}
+annotation_field <- selected_fields[["annotation"]]
+annotation_available <- !is.na(annotation_field) && annotation_field %in% names(metadata)
+annotation_counts <- data.frame()
+if (annotation_available) {
+  annotation_counts <- count_values(metadata[[annotation_field]], "annotation")
+  save_table(annotation_counts, "09_annotation_counts")
+  print(show_table(annotation_counts))
+  plot_counts <- head(annotation_counts, max_plot_labels)
+  p_annotation <- ggplot(plot_counts, aes(x = reorder(annotation, n_nuclei), y = n_nuclei)) +
+    geom_col(fill = "#546E7A", width = 0.75) + coord_flip() +
+    scale_x_discrete(labels = function(x) wrap_text(x, 42)) +
+    scale_y_continuous(labels = scales::label_comma(), expand = expansion(mult = c(0, 0.1))) +
+    labs(title = "Published tissue annotations", subtitle = paste("Provisional annotation field:", annotation_field),
+      x = NULL, y = "Nuclei", caption = paste("All metadata rows counted; at most", max_plot_labels,
+        "labels displayed. Supplied labels are not newly validated cell states."))
+  save_plot(p_annotation, "01_annotation_counts", height = max(5, 0.28 * nrow(plot_counts) + 2))
+  print(p_annotation)
+} else cat("No unambiguous annotation column was proposed. Review tables 05–08.\n")
+```
+
+## 6.2. Broad lineage flags for inspection
+
+These flags are based **only on annotation text**. `MY` includes recognisable
+myeloid, macrophage and monocyte labels at this inspection stage. They are not
+a new cell-type classifier or the final cell selection. All nuclei remain in
+the audit.
+
+```{r kuppe-broad-flags}
+flag_broad <- function(x) {
+  x <- tolower(display_values(x))
+  hits <- cbind(
+    CM = grepl("cardiomy|cardiac muscle|(^|[^[:alnum:]])cm([0-9]|[^[:alnum:]]|$)", x),
+    FB = grepl("fibroblast|(^|[^[:alnum:]])(fib|fb)([0-9]|[^[:alnum:]]|$)", x),
+    MY = grepl("myeloid|macrophag|monocyt", x)
+  )
+  out <- rep("Other", length(x))
+  one <- rowSums(hits) == 1L
+  if (any(one)) out[one] <- colnames(hits)[max.col(hits[one, , drop = FALSE], ties.method = "first")]
+  out[rowSums(hits) > 1L] <- "Ambiguous"
+  out
+}
+broad_flag <- if (annotation_available) flag_broad(metadata[[annotation_field]]) else rep("Other", nrow(metadata))
+broad_counts <- count_values(broad_flag, "broad_flag")
+save_table(broad_counts, "10_label_based_lineage_counts")
+show_table(broad_counts)
+```
+
+## 6.3. Sample, donor and context support
+
+These counts are recovery/composition diagnostics, not tests of abundance or
+estimates of tissue cell proportions. Multiple samples may belong to one donor.
+
+```{r kuppe-support-tables}
+support_tables <- list()
+for (role in c("sample", "donor", "context", "region", "study_group")) {
+  field <- selected_fields[[role]]
+  if (is.na(field) || !field %in% names(metadata)) next
+  z <- as.data.frame(table(group = display_values(metadata[[field]]), broad_flag = broad_flag),
+                     stringsAsFactors = FALSE, responseName = "n_nuclei")
+  z$role <- role; z$source_column <- field
+  totals <- tapply(z$n_nuclei, z$group, sum)
+  z$percent_within_group <- 100 * z$n_nuclei / as.numeric(totals[z$group])
+  support_tables[[role]] <- z
+  save_table(z, paste0("11_", role, "_by_lineage"))
+}
+support_table <- if (length(support_tables)) do.call(rbind, support_tables) else data.frame()
+show_table(support_table)
+```
+
+## 6.4. Crosswalk between annotation fields
+
+This table links other candidate annotation fields (including numeric clusters)
+to the selected broad annotation. It does not assign biological names to clusters.
+
+```{r kuppe-annotation-crosswalk}
+annotation_crosswalk <- data.frame()
+if (annotation_available) {
+  alternatives <- setdiff(field_candidates$column[field_candidates$role == "annotation"], annotation_field)
+  alternatives <- alternatives[vapply(alternatives, function(nm)
+    length(unique(display_values(metadata[[nm]]))) <= 250L, logical(1))]
+  pieces <- lapply(alternatives, function(nm) {
+    x <- as.data.frame(table(published_annotation = display_values(metadata[[annotation_field]]),
+                            alternate_label = display_values(metadata[[nm]])),
+                       stringsAsFactors = FALSE, responseName = "n_nuclei")
+    x <- x[x$n_nuclei > 0, , drop = FALSE]
+    x$alternate_field <- nm
+    x
+  })
+  if (length(pieces)) annotation_crosswalk <- do.call(rbind, pieces)
+}
+save_table(annotation_crosswalk, "16_annotation_crosswalk")
+show_table(annotation_crosswalk)
+```
+
+## 6.5. Composition plots by sample, donor and supplied context
+
+```{r kuppe-support-plots}
+if (length(support_tables) && annotation_available) {
+  for (role in names(support_tables)) {
+    z <- support_tables[[role]]
+    if (length(unique(z$group)) > 60L) next
+    group_order <- names(sort(tapply(z$n_nuclei, z$group, sum), decreasing = FALSE))
+    z$group <- factor(z$group, levels = group_order)
+    z$broad_flag <- factor(z$broad_flag, levels = names(broad_colors))
+    p <- ggplot(z, aes(x = group, y = n_nuclei, fill = broad_flag)) +
+      geom_col(width = 0.8) + coord_flip() + scale_fill_manual(values = broad_colors, drop = FALSE) +
+      scale_y_continuous(labels = scales::label_comma()) +
+      labs(title = paste("Recovered nuclei by", role), subtitle = paste("Provisional field:", selected_fields[[role]]),
+        x = NULL, y = "Nuclei", fill = "Label-based flag",
+        caption = "CM/FB/MY flags are text-based inspection aids; MY includes myeloid, macrophage and monocyte labels. No nuclei excluded.")
+    save_plot(p, paste0("02_", role, "_lineage_counts"), height = max(5, 0.22 * length(group_order) + 2))
+    print(p)
+  }
+}
+```
+
+## 6.6. Stored QC metrics, without new filtering
+
+Available numeric QC fields are displayed in their **stored units**. For
+example, a mitochondrial field might contain a fraction or a percentage;
+this report does not convert units or apply thresholds. These are descriptive
+checks of the published object, not a second QC exclusion step.
+
+```{r kuppe-stored-qc}
+qc_fields <- intersect(c("n_counts", "nCount_RNA", "total_counts", "n_genes", "nFeature_RNA",
+  "n_genes_by_counts", "percent_mito", "pct_counts_mt", "percent.mt", "doublet_score",
+  "dissociation_score"), names(metadata))
+qc_fields <- qc_fields[vapply(qc_fields, function(nm) is.numeric(metadata[[nm]]), logical(1))]
+qc_summary <- data.frame()
+if (length(qc_fields)) {
+  qc_pieces <- list()
+  for (nm in qc_fields) for (flag in unique(broad_flag)) {
+    x <- metadata[[nm]][broad_flag == flag]
+    x <- x[is.finite(x)]
+    qc_pieces[[length(qc_pieces) + 1L]] <- data.frame(metric = nm, broad_flag = flag,
+      n_finite = length(x), median = if (length(x)) stats::median(x) else NA_real_,
+      q25 = if (length(x)) unname(stats::quantile(x, 0.25)) else NA_real_,
+      q75 = if (length(x)) unname(stats::quantile(x, 0.75)) else NA_real_,
+      minimum = if (length(x)) min(x) else NA_real_, maximum = if (length(x)) max(x) else NA_real_)
+  }
+  qc_summary <- do.call(rbind, qc_pieces)
+  set.seed(analysis_seed)
+  qc_ids <- if (nrow(metadata) > max_plot_nuclei) sample.int(nrow(metadata), max_plot_nuclei) else seq_len(nrow(metadata))
+  qc_long <- do.call(rbind, lapply(qc_fields, function(nm) data.frame(
+    metric = nm, broad_flag = factor(broad_flag[qc_ids], levels = names(broad_colors)),
+    value = metadata[[nm]][qc_ids])))
+  qc_long <- qc_long[is.finite(qc_long$value), , drop = FALSE]
+  if (nrow(qc_long)) {
+    p_qc <- ggplot(qc_long, aes(broad_flag, value, fill = broad_flag)) +
+      geom_boxplot(outlier.shape = NA, width = 0.65) +
+      facet_wrap(~metric, scales = "free_y", ncol = 3) +
+      scale_fill_manual(values = broad_colors, drop = FALSE) +
+      labs(title = "Stored QC metrics in the tissue reference", x = NULL, y = "Stored value",
+        caption = "Plotting subset only; full-data summaries exported. Units unchanged; no thresholds or tests applied.") +
+      theme(legend.position = "none", axis.text.x = element_text(angle = 35, hjust = 1))
+    save_plot(p_qc, "05_stored_qc", width = 12, height = max(5, 3.2 * ceiling(length(qc_fields) / 3)))
+    print(p_qc)
+  }
+}
+save_table(qc_summary, "18_stored_qc_summaries")
+```
+
+# 7. Existing embeddings
+
+## 7.1. Coordinate inventory
+
+Only existing UMAP coordinates are used. PCA/Harmony arrays are listed but not
+loaded. A published UMAP display is not the saved transformation model needed
+to project new cells, and overlap on a later mapped UMAP is not independent
+evidence of biological equivalence.
+
+```{r kuppe-embedding-inventory}
+embedding_nodes <- if (h5_exists("/obsm")) h5_children("/obsm") else h5_inventory[FALSE, ]
+embedding_inventory <- data.frame(key = embedding_nodes$name, path = embedding_nodes$path,
+  object_type = embedding_nodes$otype, dimensions = embedding_nodes$dim, stringsAsFactors = FALSE)
+save_table(embedding_inventory, "12_existing_embeddings")
+show_table(embedding_inventory)
+umap_keys <- embedding_inventory$key[grepl("umap", embedding_inventory$key, ignore.case = TRUE)]
+embedding_key <- NA_character_
+if (nzchar(embedding_override)) {
+  if (!embedding_override %in% embedding_inventory$key) stop("Unknown embedding_override: ", embedding_override)
+  embedding_key <- embedding_override
+} else if ("X_umap" %in% umap_keys) embedding_key <- "X_umap" else
+  if (length(umap_keys) == 1L) embedding_key <- umap_keys[1]
+embedding <- NULL
+embedding_note <- "No unambiguous existing UMAP selected; no embedding calculated."
+if (!is.na(embedding_key)) {
+  path <- paste0("/obsm/", embedding_key)
+  dd <- h5_dims(path)
+  if (length(dd) == 2L && sum(dd == nrow(metadata)) == 1L && min(dd) >= 2L && min(dd) <= 10L) {
+    # rhdf5 uses R-facing array dimensions; determine orientation from n_obs.
+    if (dd[1] == nrow(metadata)) {
+      embedding <- rhdf5::h5read(reference_h5ad, path, index = list(NULL, 1:2))
+    } else {
+      embedding <- t(rhdf5::h5read(reference_h5ad, path, index = list(1:2, NULL)))
+    }
+    embedding <- as.matrix(embedding)
+    embedding_note <- paste("Existing coordinates read from", path, "; no new UMAP fitted.")
+  } else embedding_note <- "Selected coordinate array has unexpected dimensions; inspect inventory."
+}
+cat(embedding_note, "\n")
+```
+
+## 7.2. Published UMAP, coloured by inspection flags and context
+
+```{r kuppe-umap-plots}
+if (!is.null(embedding)) {
+  valid_embedding <- which(is.finite(embedding[, 1]) & is.finite(embedding[, 2]))
+  set.seed(analysis_seed)
+  draw_ids <- if (length(valid_embedding) > max_plot_nuclei)
+    sample(valid_embedding, max_plot_nuclei) else valid_embedding
+  # Same displayed nuclei in every panel; drawing order is random, not lineage-specific.
+  if (length(draw_ids)) draw_ids <- sample(draw_ids, length(draw_ids))
+  plot_data <- data.frame(UMAP_1 = embedding[draw_ids, 1], UMAP_2 = embedding[draw_ids, 2],
+    broad_flag = factor(broad_flag[draw_ids], levels = names(broad_colors)))
+  p_umap <- ggplot(plot_data, aes(UMAP_1, UMAP_2, colour = broad_flag)) +
+    geom_point(size = 0.18, alpha = 0.65, stroke = 0) + coord_equal() +
+    scale_colour_manual(values = broad_colors, drop = FALSE) +
+    guides(colour = guide_legend(override.aes = list(size = 3, alpha = 1))) +
+    labs(title = "Published tissue UMAP", subtitle = "Broad flags from supplied labels; provisional interpretation",
+      colour = "Label-based flag", caption = paste(scales::comma(nrow(plot_data)), "nuclei displayed;",
+        scales::comma(nrow(metadata)), "metadata rows retained. No new embedding or integration."))
+  save_plot(p_umap, "03_existing_umap_lineage_flags")
+  print(p_umap)
+  for (context_role in c("context", "region", "study_group")) {
+    context_field <- selected_fields[[context_role]]
+    if (is.na(context_field) || length(unique(display_values(metadata[[context_field]]))) > 16L) next
+    plot_data$context <- display_values(metadata[[context_field]][draw_ids])
+    p_context <- ggplot(plot_data, aes(UMAP_1, UMAP_2, colour = context)) +
+      geom_point(size = 0.18, alpha = 0.65, stroke = 0) + coord_equal() +
+      guides(colour = guide_legend(override.aes = list(size = 3, alpha = 1))) +
+      labs(title = "Published tissue UMAP by supplied context", subtitle = paste("Provisional field:", context_field),
+        colour = context_field, caption = "Same displayed nuclei as the lineage plot; context labels have not been recoded.")
+    save_plot(p_context, paste0("04_existing_umap_", context_role))
+    print(p_context)
+  }
+}
+```
+
+# 8. Feature identifiers and marker coverage {.tabset}
+
+## 8.1. Feature metadata
+
+```{r kuppe-features}
+feature_frames <- list(var = read_h5_frame("/var"), raw_var = read_h5_frame("/raw/var"))
+feature_summary <- list(); feature_candidates <- list()
+for (label in names(feature_frames)) {
+  obj <- feature_frames[[label]]
+  if (is.null(obj)) next
+  tab <- obj$data
+  feature_summary[[label]] <- data.frame(representation = label, n_features = length(obj$ids),
+    duplicate_index_entries = sum(duplicated(obj$ids)),
+    index_looks_ensembl = mean(grepl("^ENSG[0-9]+", obj$ids)),
+    available_columns = paste(names(tab), collapse = "; "), stringsAsFactors = FALSE)
+  candidates <- list(index = as.character(obj$ids))
+  for (nm in names(tab)) {
+    if (grepl("symbol|gene.?name|feature.?name|gene_ids|gene.?id", nm, ignore.case = TRUE)) {
+      candidates[[nm]] <- as.character(tab[[nm]])
+    }
+  }
+  feature_candidates[[label]] <- candidates
+  if (nrow(obj$issues)) save_table(obj$issues, paste0("13_", label, "_decode_issues"))
+}
+feature_summary <- if (length(feature_summary)) do.call(rbind, feature_summary) else data.frame()
+save_table(feature_summary, "13_feature_identifiers")
+show_table(feature_summary)
+```
+
+## 8.2. Presence of selected lineage/state markers
+
+This is **feature availability only**, not measured expression or detection in
+a particular population. If all identifiers are Ensembl IDs and there is no
+symbol column, these marker checks will be unresolved rather than interpreted
+as marker absence. Full gene-ID conversion is deferred until after review.
+
+The panels cover fibroblast identity and states, cardiomyocyte identity and
+function, and myeloid identity with markers of resident macrophages, monocytes,
+SPP1/TREM2 macrophages, antigen presentation and dendritic cells.
+
+```{r kuppe-marker-coverage}
+marker_panels <- list(
+  # Fibroblasts
+  FB_identity = c("DCN", "LUM", "PDGFRA", "COL1A1", "COL1A2"),
+  FB_state = c("SCARA5", "POSTN", "FN1", "ACTA2", "TAGLN", "FAP", "COMP", "RUNX1"),
+  # Cardiomyocytes
+  CM_identity_function = c("TNNT2", "TTN", "MYH6", "MYH7", "MYL2", "RYR2", "ATP2A2", "PLN"),
+  # Myeloid cells / macrophages
+  MY_identity = c("PTPRC", "CD68", "CD14", "CSF1R", "C1QA", "C1QB", "LYZ", "ITGAM", "CD163", "MRC1"),
+  MY_resident_macrophage = c("LYVE1", "FOLR2", "TIMD4", "F13A1", "SIGLEC1"),
+  MY_monocyte_inflammatory = c("CCR2", "FCN1", "VCAN", "S100A8", "S100A9", "IL1B", "CD300E"),
+  MY_SPP1_TREM2_fibrotic = c("SPP1", "TREM2", "GPNMB", "APOE", "FABP5", "CD9", "CCL18"),
+  MY_antigen_presentation = c("HLA-DRA", "HLA-DRB1", "CD74"),
+  MY_dendritic = c("CD1C", "CLEC10A", "FCER1A", "CLEC9A", "XCR1", "FLT3")
+)
+
+marker_grid <- do.call(rbind, lapply(names(marker_panels), function(nm)
+  data.frame(panel = nm, gene = marker_panels[[nm]], stringsAsFactors = FALSE)))
+marker_results <- list()
+for (label in names(feature_candidates)) {
+  candidates <- feature_candidates[[label]]
+  symbol_fields <- names(candidates)[vapply(candidates, function(x)
+    any(!is.na(x) & nzchar(x) & !grepl("^ENSG[0-9]+", x)), logical(1))]
+  # Only index or explicitly gene/symbol-named columns were admitted above.
+  for (j in seq_len(nrow(marker_grid))) {
+    gene <- marker_grid$gene[j]
+    found_in <- names(candidates)[vapply(candidates, function(x) gene %in% x, logical(1))]
+    marker_results[[length(marker_results) + 1L]] <- data.frame(
+      representation = label, panel = marker_grid$panel[j], gene = gene,
+      present_as_exact_identifier = length(found_in) > 0L,
+      matching_fields = paste(found_in, collapse = "; "),
+      interpretation = if (length(found_in)) "Feature present; expression not tested" else
+        if (!length(symbol_fields)) "Unresolved: symbols not available" else "No exact symbol match in inspected fields",
+      stringsAsFactors = FALSE)
+  }
+}
+marker_coverage <- if (length(marker_results)) do.call(rbind, marker_results) else data.frame()
+save_table(marker_coverage, "14_marker_feature_availability")
+show_table(marker_coverage)
+```
+
+
+# 9. Checkpoint 1 — stop here for review
+
+## 9.1. Readiness checks
+
+These checks identify missing information. They do not authorize automatic
+cell selection, normalization, mapping or disease-state interpretation.
+
+```{r kuppe-checkpoint-checks}
+dimension_audit <- matrix_audit[, intersect(c("path", "stored_shape", "shape_origin"), names(matrix_audit)), drop = FALSE]
+if (nrow(dimension_audit)) {
+  dimension_audit$observation_axis_matches <- vapply(seq_len(nrow(dimension_audit)), function(i) {
+    dims <- suppressWarnings(as.numeric(strsplit(gsub(" ", "", dimension_audit$stored_shape[i]), "x", fixed = TRUE)[[1]]))
+    if (length(dims) != 2L || anyNA(dims)) return(NA)
+    if (grepl("R-facing", dimension_audit$shape_origin[i])) return(any(dims == nrow(metadata)))
+    dims[1] == nrow(metadata)
+  }, logical(1))
+}
+save_table(dimension_audit, "17_matrix_observation_dimensions")
+dimensions_ok <- nrow(dimension_audit) > 0 &&
+  all(!is.na(dimension_audit$observation_axis_matches) & dimension_audit$observation_axis_matches)
+has_spatial_coordinates <- any(grepl("^/obsm/.*spatial", h5_inventory$path, ignore.case = TRUE))
+count_candidate <- "sampled_integer_like" %in% names(matrix_audit) &&
+  any(matrix_audit$sampled_integer_like & matrix_audit$sampled_nonnegative &
+      matrix_audit$sampled_nonfinite == 0L)
+checks <- data.frame(
+  item = c("Unique observation IDs", "Annotation proposal", "Sample proposal", "Donor proposal",
+           "Context proposal", "Decoded metadata columns", "Count-compatible sample",
+           "FB label flags", "CM label flags", "MY label flags", "Spatial-coordinate flag",
+           "Expression/metadata dimensions", "Biological approval"),
+  status = c("PASS", if (annotation_available) "REVIEW" else "UNRESOLVED",
+    if (!is.na(selected_fields[["sample"]])) "REVIEW" else "UNRESOLVED",
+    if (!is.na(selected_fields[["donor"]])) "REVIEW" else "UNRESOLVED",
+    if (!is.na(selected_fields[["context"]])) "REVIEW" else "UNRESOLVED",
+    if (!nrow(obs_result$issues)) "PASS" else "REVIEW",
+    if (count_candidate) "REVIEW" else "UNRESOLVED",
+    if (any(broad_flag == "FB")) "REVIEW" else "UNRESOLVED",
+    if (any(broad_flag == "CM")) "REVIEW" else "UNRESOLVED",
+    if (any(broad_flag == "MY")) "REVIEW" else "UNRESOLVED",
+    if (has_spatial_coordinates) "REVIEW" else "NO SPATIAL ARRAY DETECTED",
+    if (dimensions_ok) "PASS" else "REVIEW", "PENDING"),
+  detail = c("IDs checked without altering the source file.",
+    "Confirm the annotation level and whether fine state labels are present.",
+    "Confirm this identifies a measured sample/library.",
+    "Confirm donor identity separately from sample identity.",
+    "Confirm whether labels mean clinical disease, region or sample grouping.",
+    paste(nrow(obs_result$issues), "metadata columns could not be decoded."),
+    "Sample diagnostics do not prove original counts; inspect provenance before DE.",
+    "Text flags only; no FB subset saved.", "Text flags only; no CM subset saved.",
+    "Text flags only; no MY subset saved.",
+    "If spatial coordinates exist, verify that this really is the All-snRNA object.",
+    "Expression observation-axis sizes checked against metadata; dense orientation remains provisional.",
+    "No mapping or new biological annotation performed."), stringsAsFactors = FALSE)
+save_table(checks, "15_checkpoint_checks")
+show_table(checks)
+```
+
+## 9.2. Saved audit object and review bundle
+
+The saved RDS contains metadata, inventories and existing coordinates, **not
+expression matrices and not a Seurat mapping reference**. It records where the
+source H5AD is located so a later analysis can reopen the chosen representation.
+
+```{r kuppe-save-checkpoint}
+source_info_after <- file.info(reference_h5ad)
+source_unchanged <- identical(source_info_before$size, source_info_after$size) &&
+  identical(source_info_before$mtime, source_info_after$mtime)
+if (!source_unchanged) stop("Source size/mtime changed during inspection. Check whether a transfer was still running.")
+
+audit_checkpoint <- list(
+  checkpoint = "Kuppe tissue reference inspection only", created = Sys.time(),
+  source = source_record, source_unchanged_size_mtime = source_unchanged,
+  inventory = h5_inventory, expression_audit = matrix_audit, dimension_audit = dimension_audit,
+  metadata = metadata_export, metadata_dictionary = metadata_dictionary,
+  metadata_decode_issues = obs_result$issues, metadata_levels = metadata_levels,
+  field_candidates = field_candidates, provisional_fields = field_proposals,
+  annotation_crosswalk = annotation_crosswalk,
+  broad_flags = setNames(broad_flag, nuclei_ids), support_tables = support_tables, stored_qc_summary = qc_summary,
+  feature_metadata = feature_frames, feature_summary = feature_summary,
+  marker_coverage = marker_coverage, existing_embedding_key = embedding_key,
+  existing_embedding = embedding, embedding_note = embedding_note, checks = checks,
+  biological_selection_approved = FALSE, counts_provenance_approved = FALSE,
+  random_seed = analysis_seed, session = utils::sessionInfo()
+)
+saveRDS(audit_checkpoint, file.path(output_dirs[["objects"]], "Kuppe_checkpoint1_audit.rds"), compress = "gzip")
+
+review_text <- c(
+  "KUPPE TISSUE REFERENCE — CHECKPOINT 1",
+  "",
+  "Please review the knitted HTML and these exported files before mapping:",
+  "03_expression_representations.csv: representations and sampled value diagnostics.",
+  "04_metadata_decode_issues.csv: unsupported metadata columns, if any.",
+  "05_metadata_dictionary.csv and 06_metadata_levels.csv: names and actual values.",
+  "07_metadata_column_candidates.csv and 08_provisional_fields.csv: proposed grouping columns.",
+  "09_annotation_counts.csv and 10_label_based_lineage_counts.csv: annotation coverage.",
+  "11_*_by_lineage.csv: sample/donor/context support where identifiable.",
+  "12_existing_embeddings.csv and 13_feature_identifiers.csv: available coordinates and feature sets.",
+  "14_marker_feature_availability.csv: feature availability only, not expression.",
+  "15_checkpoint_checks.csv: unresolved points.",
+  "16_annotation_crosswalk.csv: relations between supplied annotations and cluster fields.",
+  "17_matrix_observation_dimensions.csv: expression observation axes versus metadata length.",
+  "18_stored_qc_summaries.csv: existing numeric QC metrics, with no new filtering.",
+  "",
+  "Decisions for the next checkpoint:",
+  "1. Confirm the broad and fine annotation columns and labels for FB, CM and MY.",
+  "2. Confirm donor, sample, clinical context, tissue region and study grouping separately.",
+  "   Myogenic is not synonymous with healthy donor; identify repeated samples per donor.",
+  "3. Establish the provenance of an expression representation before calling it raw counts.",
+  "4. Decide whether the myeloid reference should include all myeloid labels (macrophages,",
+  "   monocytes, dendritic cells); no restriction has been made.",
+  "5. Inspect whether rare states are represented across donors, not just many nuclei from one donor.",
+  "",
+  "No normalization, cell filtering, integration, reference fitting or query mapping was performed.",
+  "Counts in this bundle describe recovered nuclei, not biological replication or tissue cell fractions.",
+  "The large source H5AD and full audit RDS are deliberately not included in this review ZIP."
+)
+writeLines(review_text, file.path(output_dirs[["review"]], "CHECKPOINT1_README.txt"), useBytes = TRUE)
+capture.output(utils::sessionInfo(), file = file.path(output_dirs[["review"]], "sessionInfo.txt"))
+# Include only files written during this run, avoiding stale exports after a rerun.
+bundle_files <- c(review_export_files,
+  file.path(output_dirs[["review"]], c("CHECKPOINT1_README.txt", "sessionInfo.txt")))
+bundle_path <- file.path(output_dir, "Kuppe_checkpoint1_review_bundle.zip")
+zip::zipr(zipfile = bundle_path, files = bundle_files, root = output_dir, include_directories = FALSE)
+cat("Checkpoint RDS:", file.path(output_dirs[["objects"]], "Kuppe_checkpoint1_audit.rds"),
+    "\nReview bundle:", bundle_path, "\n")
+```
+
+## 9.3. Continue with the published cell-state objects
+
+The original H5AD contains broad cell types. The additional Kuppe objects
+contain the published `annotation` labels after RNA–ATAC co-embedding.
+The authors distinguish the technologies with `tech = "RNA"` or `"ATAC"`.
+Only measured RNA nuclei enter the annotation index below; ATAC nuclei can
+carry imputed RNA expression and must not be treated as measured RNA nuclei.
+
+This continuation recovers the published labels of fibroblasts, cardiomyocytes
+and myeloid cells, checks their donor support, and links them to the audited
+H5AD metadata. It does not recompute clusters or map the microtissues.
+Published names such as `healthy_CM` describe cell states; they do not
+establish that the donor was healthy.
+
+Storage: one compressed annotation RDS and small summary CSVs, written to
+`MT_Integration/output/Kuppe_reference/Checkpoint2_states/`. Figures appear in
+the knitted report without additional PDF/PNG exports. No expression matrices,
+Seurat copies, caches or ZIP bundles are created here. `readRDS()` still needs
+enough RAM to load one complete source object at a time.
+
+## 9.4. Paths and settings
+
+```{r kuppe2-setup, cache=FALSE}
+k2_required <- c("SeuratObject", "Matrix", "ggplot2")
+k2_missing <- k2_required[!vapply(k2_required, requireNamespace,
+                               logical(1), quietly = TRUE)]
+if (length(k2_missing)) stop("Install missing packages: ",
+                             paste(k2_missing, collapse = ", "))
+
+# Load the class definitions without loading the full Seurat analysis workflow.
+suppressPackageStartupMessages(library(SeuratObject))
+suppressPackageStartupMessages(library(Matrix))
+
+k2_root <- "/scratch/sopwag/CardiacInfarction/K2Root"
+k2_files <- c(
+  FB = file.path(k2_root, "Fibroblast_snRNA_snATAC.Rds"),
+  CM = file.path(k2_root, "Cardiomyocyte_snRNA_snATAC.Rds"),
+  MY = file.path(k2_root, "Myeloid_snRNA_snATAC.Rds")
+)
+k2_broad <- c(FB = "Fibroblast", CM = "Cardiomyocyte", MY = "Myeloid")
+
+k2_seed <- 123L
+k2_max_plot <- 25000L                       # Per lineage; plotting only.
+
+k2_dir <- file.path(output_root, "Kuppe_reference", "Checkpoint2_states")
+dir.create(k2_dir, recursive = TRUE, showWarnings = FALSE)
+
+if (!dir.exists(k2_dir) || file.access(k2_dir, 2) != 0L)
+  stop("Cannot write to: ", k2_dir)
+
+if (any(!file.exists(k2_files) | dir.exists(k2_files)))
+  stop("Missing source RDS: ", paste(k2_files[!file.exists(k2_files) |
+                                               dir.exists(k2_files)], collapse = "; "))
+
+if (any(is.na(file.info(k2_files)$size) | file.info(k2_files)$size <= 0))
+  stop("A source RDS is empty or unreadable.")
+
+if (!exists("audit_checkpoint") || !is.data.frame(audit_checkpoint$metadata))
+  stop("Run sections 1–9.2 first: audit_checkpoint$metadata is required.")
+
+donor_column <- "donor_id"
+if (!"patient" %in% names(audit_checkpoint$metadata)) {
+  audit_checkpoint$metadata$patient <- as.character(audit_checkpoint$metadata[[donor_column]])
+}
+
+k2_base <- audit_checkpoint$metadata
+k2_needed <- c("nucleus_id", "sample", "patient", "cell_type_original",
+               "major_labl", "patient_group")
+
+if (!all(k2_needed %in% names(k2_base)))
+  stop("Expected fields from the reviewed H5AD are missing: ",
+       paste(setdiff(k2_needed, names(k2_base)), collapse = ", "))
+
+if (anyNA(k2_base$nucleus_id) || any(!nzchar(as.character(k2_base$nucleus_id))) ||
+    anyDuplicated(k2_base$nucleus_id))
+  stop("H5AD nucleus IDs must be unique and nonmissing.")
+
+k2_written <- character()
+
+k2_save <- function(x, filename) {
+  destination <- file.path(k2_dir, filename)
+  utils::write.csv(x, destination, row.names = FALSE, na = "",
+                   fileEncoding = "UTF-8")
+  k2_written <<- unique(c(k2_written, destination))
+}
+
+k2_valid <- function(x) !is.na(x) & nzchar(trimws(as.character(x)))
+
+k2_display <- function(x) {
+  z <- as.character(x)
+  z[!k2_valid(z)] <- "[missing]"
+  z
+}
+
+k2_counts <- function(d, fields) {
+  if (!nrow(d)) {
+    z <- as.data.frame(setNames(rep(list(character()), length(fields)), fields))
+    z$n_nuclei <- integer()
+    return(z)
+  }
+  by <- setNames(lapply(fields, function(nm) k2_display(d[[nm]])), fields)
+  stats::aggregate(list(n_nuclei = rep.int(1L, nrow(d))), by, sum)
+}
+```
+
+# 10. Recover published RNA state annotations
+
+## 10.1. Read-only extraction helpers
+
+The required annotation fields follow the authors' notebooks: `annotation`
+and `tech`. Optional sample/context fields are preserved under explicit source
+names. A missing optional field remains missing. The code inspects the RNA
+assay's matrix dimensions without copying or converting its matrices.
+
+```{r kuppe2-extraction-helpers, include=FALSE, cache=FALSE}
+k2_read_one <- function(path, lineage) {
+  before <- file.info(path)
+  obj <- readRDS(path)
+
+  if (!inherits(obj, "Seurat"))
+    stop("Expected a Seurat object in: ", path)
+
+  md <- methods::slot(obj, "meta.data")
+  ids <- rownames(md)
+
+  if (!nrow(md) || is.null(ids) || anyNA(ids) || any(!nzchar(ids)) ||
+      anyDuplicated(ids) || anyDuplicated(names(md)))
+    stop("Invalid metadata or duplicate IDs/columns in: ", path)
+
+  if (!all(c("annotation", "tech") %in% names(md)))
+    stop("Expected annotation and tech in ", basename(path),
+         ". Available columns: ", paste(names(md), collapse = ", "))
+
+  tech <- toupper(gsub("[^A-Za-z]", "", as.character(md$tech)))
+
+  is_rna <- tech %in% c("RNA", "SNRNA", "SNRNASEQ", "SCRNA", "SCRNASEQ")
+  is_atac <- tech %in% c("ATAC", "SNATAC", "SNATACSEQ", "SCATAC", "SCATACSEQ")
+
+  if (any(!is_rna & !is_atac))
+    stop("Unrecognised/missing tech labels in ", basename(path), ": ",
+         paste(unique(k2_display(md$tech[!is_rna & !is_atac])), collapse = ", "))
+
+  if (!any(is_rna))
+    stop("No measured RNA nuclei identified in: ", path)
+
+  ii <- which(is_rna)
+
+  optional <- function(nm) {
+    if (nm %in% names(md)) {
+      as.character(md[[nm]][ii])
+    } else {
+      rep(NA_character_, length(ii))
+    }
+  }
+
+  index <- data.frame(
+    lineage = lineage,
+    source_nucleus_id = ids[ii],
+    state = as.character(md$annotation[ii]),
+    source_sample = optional("orig.ident"),
+    source_donor = optional("patient"),
+    source_region = optional("region"),
+    source_group = optional("patient_group"),
+    UMAP_1 = NA_real_,
+    UMAP_2 = NA_real_,
+    stringsAsFactors = FALSE
+  )
+
+  # Reuse existing coordinates, aligned by full nucleus ID.
+  reductions <- methods::slot(obj, "reductions")
+  candidates <- unique(c(
+    intersect(c("umap_harmony_v2", "umap"), names(reductions)),
+    grep("umap", names(reductions), value = TRUE, ignore.case = TRUE)
+  ))
+  embedding_name <- NA_character_
+
+  for (nm in candidates) {
+    emb <- methods::slot(reductions[[nm]], "cell.embeddings")
+
+    if (!is.matrix(emb) || ncol(emb) < 2L || is.null(rownames(emb))) next
+
+    if (anyDuplicated(rownames(emb)))
+      stop("Duplicate embedding IDs in: ", path)
+
+    jj <- match(index$source_nucleus_id, rownames(emb))
+    if (!any(!is.na(jj))) next
+
+    index$UMAP_1 <- emb[jj, 1L]
+    index$UMAP_2 <- emb[jj, 2L]
+    embedding_name <- nm
+    break
+  }
+
+  # Inspect dimensions only. No matrix conversion or expression extraction.
+  assays <- methods::slot(obj, "assays")
+  representations <- data.frame(
+    lineage = character(),
+    representation = character(),
+    n_features = integer(),
+    n_columns = integer()
+  )
+
+  if ("RNA" %in% names(assays)) {
+    a <- assays[["RNA"]]
+
+    if ("layers" %in% methods::slotNames(a)) {
+      mats <- methods::slot(a, "layers")
+    } else {
+      slots <- intersect(c("counts", "data", "scale.data"), methods::slotNames(a))
+      mats <- setNames(lapply(slots, function(nm) methods::slot(a, nm)), slots)
+    }
+
+    if (length(mats)) {
+      representations <- do.call(rbind, lapply(names(mats), function(nm) {
+        dm <- dim(mats[[nm]])
+        data.frame(
+          lineage = lineage,
+          representation = paste0("RNA/", nm),
+          n_features = if (length(dm) == 2L) dm[1L] else NA_integer_,
+          n_columns = if (length(dm) == 2L) dm[2L] else NA_integer_
+        )
+      }))
+    }
+  }
+
+  dictionary <- do.call(rbind, lapply(names(md), function(nm) {
+    x <- md[[nm]]
+    scalar <- is.atomic(x) && is.null(dim(x))
+    z <- if (scalar) as.character(x) else rep(NA_character_, nrow(md))
+    good <- k2_valid(z)
+
+    data.frame(
+      lineage = lineage,
+      column = nm,
+      class = paste(class(x), collapse = "/"),
+      n_missing = if (scalar) sum(!good) else NA_integer_,
+      n_unique = if (scalar) length(unique(z[good])) else NA_integer_,
+      examples = paste(utils::head(unique(z[good]), 6L), collapse = " | ")
+    )
+  }))
+
+  after <- file.info(path)
+  if (!identical(before$size, after$size) ||
+      !identical(before$mtime, after$mtime))
+    stop("Source changed while being read: ", path)
+
+  manifest <- data.frame(
+    lineage = lineage,
+    input_file = normalizePath(path, mustWork = TRUE),
+    file_GiB = before$size / 1024^3,
+    file_bytes = before$size,
+    modified = as.character(before$mtime),
+    n_total = nrow(md),
+    n_RNA = sum(is_rna),
+    n_ATAC = sum(is_atac),
+    n_RNA_missing_state = sum(!k2_valid(index$state)),
+    assays = paste(names(assays), collapse = "; "),
+    embedding = embedding_name,
+    stringsAsFactors = FALSE
+  )
+
+  list(
+    index = index,
+    manifest = manifest,
+    dictionary = dictionary,
+    representations = representations
+  )
+  # obj and all its matrices are released when this function returns.
+}
+```
+
+## 10.2. Process one source object at a time
+
+```{r kuppe2-read-sources, cache=FALSE}
+k2_small <- vector("list", length(k2_files))
+names(k2_small) <- names(k2_files)
+
+for (tag in names(k2_files)) {
+  message("Reading ", tag, ": ", basename(k2_files[[tag]]))
+  k2_small[[tag]] <- k2_read_one(k2_files[[tag]], tag)
+  invisible(gc())
+}
+
+k2_index <- do.call(rbind, lapply(k2_small, `[[`, "index"))
+rownames(k2_index) <- NULL
+
+k2_manifest <- do.call(rbind, lapply(k2_small, `[[`, "manifest"))
+k2_dictionary <- do.call(rbind, lapply(k2_small, `[[`, "dictionary"))
+k2_representations <- do.call(rbind, lapply(k2_small, `[[`, "representations"))
+
+rm(k2_small)
+invisible(gc())
+
+k2_save(k2_manifest, "01_source_objects.csv")
+k2_save(k2_dictionary, "02_metadata_dictionary.csv")
+k2_save(k2_representations, "03_RNA_representation_dimensions.csv")
+
+show_table(k2_manifest)
+```
+
+## 10.3. Link state labels to the audited H5AD
+
+Matching first uses the exact full nucleus ID. For remaining nuclei, it permits
+an exact sample ID plus a uniquely identifiable 16-base 10x barcode, only when
+that pair is unique in both datasets. This accommodates naming prefixes and
+merge suffixes without matching a bare barcode across samples. Ambiguous
+matches and conflicts in lineage, sample or donor are not accepted.
+
+Incomplete coverage is possible because the authors' state analysis included
+additional sample selection and cleaning. Unmatched H5AD nuclei receive no
+inferred state label.
+
+```{r kuppe2-link-states, cache=FALSE}
+k2_barcode <- function(ids) {
+  hits <- regmatches(
+    as.character(ids),
+    gregexpr("(?<![ACGTN])[ACGT]{16}(?![ACGTN])",
+             as.character(ids), perl = TRUE)
+  )
+  vapply(
+    hits,
+    function(z) if (length(z) == 1L) z else NA_character_,
+    character(1)
+  )
+}
+
+k2_key <- function(sample, ids) {
+  bc <- k2_barcode(ids)
+  key <- paste(as.character(sample), bc, sep = "\034")
+  key[!k2_valid(sample) | is.na(bc)] <- NA_character_
+  key
+}
+
+k2_unique <- function(x) {
+  !is.na(x) & !duplicated(x) & !duplicated(x, fromLast = TRUE)
+}
+
+k2_disagree <- function(a, b) {
+  k2_valid(a) & k2_valid(b) & as.character(a) != as.character(b)
+}
+
+# First pass: exact full IDs.
+k2_hit <- match(k2_index$source_nucleus_id, as.character(k2_base$nucleus_id))
+k2_method <- ifelse(is.na(k2_hit), "unmatched", "exact_id")
+
+# Second pass: unique sample + barcode pairs.
+k2_source_key <- k2_key(k2_index$source_sample, k2_index$source_nucleus_id)
+k2_base_key <- k2_key(k2_base$sample, k2_base$nucleus_id)
+
+k2_eligible <- which(is.na(k2_hit) & k2_unique(k2_source_key))
+k2_base_eligible <- which(k2_unique(k2_base_key))
+
+if (length(k2_eligible) && length(k2_base_eligible)) {
+  m <- match(k2_source_key[k2_eligible], k2_base_key[k2_base_eligible])
+  ok <- !is.na(m)
+
+  k2_hit[k2_eligible[ok]] <- k2_base_eligible[m[ok]]
+  k2_method[k2_eligible[ok]] <- "unique_sample_and_barcode"
+}
+
+# Check independent identity/context fields.
+k2_lineage_conflict <- k2_disagree(
+  unname(k2_broad[k2_index$lineage]),
+  k2_base$cell_type_original[k2_hit]
+)
+k2_sample_conflict <- k2_disagree(
+  k2_index$source_sample,
+  k2_base$sample[k2_hit]
+)
+k2_donor_conflict <- k2_disagree(
+  k2_index$source_donor,
+  k2_base$patient[k2_hit]
+)
+
+k2_conflict <- k2_lineage_conflict |
+  k2_sample_conflict |
+  k2_donor_conflict
+
+# A reference nucleus must never receive two accepted source assignments.
+k2_candidate <- k2_hit
+k2_candidate[k2_conflict] <- NA_integer_
+
+k2_duplicate_target <- !is.na(k2_candidate) &
+  (duplicated(k2_candidate) | duplicated(k2_candidate, fromLast = TRUE))
+
+k2_accept <- !is.na(k2_hit) & !k2_conflict & !k2_duplicate_target
+
+k2_index$match_method <- k2_method
+k2_index$match_status <- ifelse(
+  is.na(k2_hit), "unmatched",
+  ifelse(
+    k2_conflict, "metadata_conflict",
+    ifelse(k2_duplicate_target, "ambiguous_target", "accepted")
+  )
+)
+
+k2_index$lineage_conflict <- k2_lineage_conflict
+k2_index$sample_conflict <- k2_sample_conflict
+k2_index$donor_conflict <- k2_donor_conflict
+
+k2_index$h5ad_nucleus_id <- as.character(k2_base$nucleus_id[k2_hit])
+k2_index$h5ad_nucleus_id[!k2_accept] <- NA_character_
+
+k2_index$h5ad_region <- as.character(k2_base$major_labl[k2_hit])
+k2_index$h5ad_group <- as.character(k2_base$patient_group[k2_hit])
+k2_index$h5ad_region[!k2_accept] <- NA_character_
+k2_index$h5ad_group[!k2_accept] <- NA_character_
+
+stopifnot(!anyDuplicated(k2_index$h5ad_nucleus_id[k2_accept]))
+
+k2_match_summary <- k2_counts(
+  k2_index, c("lineage", "match_method", "match_status")
+)
+k2_save(k2_match_summary, "04_matching_summary.csv")
+
+k2_coverage <- do.call(rbind, lapply(names(k2_files), function(tag) {
+  ii <- k2_index$lineage == tag
+
+  n_h5 <- sum(
+    as.character(k2_base$cell_type_original) == k2_broad[[tag]],
+    na.rm = TRUE
+  )
+  n_match <- sum(ii & k2_accept)
+  n_labelled <- sum(ii & k2_accept & k2_valid(k2_index$state))
+
+  data.frame(
+    lineage = tag,
+    source_RNA_nuclei = sum(ii),
+    accepted_links = n_match,
+    accepted_links_with_state = n_labelled,
+    source_RNA_linked_percent = 100 * n_match / sum(ii),
+    H5AD_lineage_nuclei = n_h5,
+    H5AD_with_state_percent = if (n_h5 > 0L) {
+      100 * n_labelled / n_h5
+    } else {
+      NA_real_
+    }
+  )
+}))
+
+k2_save(k2_coverage, "05_H5AD_state_coverage.csv")
+
+show_table(k2_coverage)
+show_table(k2_match_summary)
+```
+
+# 11. State composition and biological support
+
+## 11.1. RNA state counts and donor coverage
+
+These are descriptive summaries of recovered nuclei. Donors, rather than
+individual nuclei or tissue regions, determine biological replication.
+
+```{r kuppe2-state-support, cache=FALSE}
+k2_index$state_plot <- as.character(k2_index$state)
+k2_index$state_plot[!k2_valid(k2_index$state_plot)] <- "[unannotated]"
+
+k2_state_counts <- k2_counts(k2_index, c("lineage", "state_plot"))
+names(k2_state_counts)[2L] <- "state"
+
+k2_state_counts$percent <- 100 * k2_state_counts$n_nuclei /
+  ave(k2_state_counts$n_nuclei, k2_state_counts$lineage, FUN = sum)
+
+k2_state_counts$n_donors <- integer(nrow(k2_state_counts))
+k2_state_counts$known_donor_percent <- numeric(nrow(k2_state_counts))
+k2_state_counts$largest_donor_percent_of_known <- NA_real_
+
+for (i in seq_len(nrow(k2_state_counts))) {
+  z <- k2_index[
+    k2_index$lineage == k2_state_counts$lineage[i] &
+      k2_index$state_plot == k2_state_counts$state[i],
+    , drop = FALSE
+  ]
+
+  known <- k2_valid(z$source_donor)
+  donor_counts <- table(z$source_donor[known])
+
+  k2_state_counts$n_donors[i] <- length(donor_counts)
+  k2_state_counts$known_donor_percent[i] <- 100 * mean(known)
+
+  if (length(donor_counts)) {
+    k2_state_counts$largest_donor_percent_of_known[i] <-
+      100 * max(donor_counts) / sum(donor_counts)
+  }
+}
+
+k2_save(k2_state_counts, "06_RNA_state_counts_and_donor_support.csv")
+show_table(k2_state_counts)
+
+# Include genuine zero counts in the donor composition table.
+k2_donor_tables <- lapply(names(k2_files), function(tag) {
+  z <- k2_index[
+    k2_index$lineage == tag & k2_valid(k2_index$source_donor),
+    , drop = FALSE
+  ]
+  if (!nrow(z)) return(NULL)
+
+  tab <- as.data.frame(
+    table(
+      donor = factor(z$source_donor),
+      state = factor(z$state_plot)
+    ),
+    stringsAsFactors = FALSE
+  )
+
+  names(tab)[3L] <- "n_nuclei"
+  tab$lineage <- tag
+  tab$percent <- 100 * tab$n_nuclei /
+    ave(tab$n_nuclei, tab$donor, FUN = sum)
+
+  tab[, c("lineage", "donor", "state", "n_nuclei", "percent")]
+})
+
+k2_donor_counts <- do.call(rbind, k2_donor_tables)
+
+if (is.null(k2_donor_counts)) {
+  k2_donor_counts <- data.frame(
+    lineage = character(),
+    donor = character(),
+    state = character(),
+    n_nuclei = integer(),
+    percent = numeric()
+  )
+}
+
+k2_save(k2_donor_counts, "07_RNA_state_composition_by_donor.csv")
+
+# Published state colours, shared with the reference and mapping reports.
+k2_state_colors <- c(
+  # Fibroblasts
+  Fib_0 = "#DDAA33",
+  Myofib = "#CC79A7",
+  Fib_SCARA5 = "#66A61E",
+  Fib_3 = "#7570B3",
+  # Cardiomyocytes
+  healthy_CM = "#1B9E77",
+  intermediate_CM = "#E6AB02",
+  damaged_CM = "#D95F02",
+  vCM_3 = "#7570B3",
+  vCM_4 = "#E7298A",
+  # Myeloid cells
+  LYVE_FOLR_Macrophages = "#44AA99",
+  LYVE_PLTP_Macrophages = "#117733",
+  CCL18_Macrophages = "#DDCC77",
+  SPP1_Macrophages = "#CC6677",
+  Monocytes = "#332288",
+  "[unannotated]" = "#BDBDBD"
+)
+
+# Preserve unexpected published labels rather than renaming them.
+k2_extra_states <- setdiff(
+  sort(unique(k2_index$state_plot)),
+  names(k2_state_colors)
+)
+
+if (length(k2_extra_states)) {
+  k2_state_colors <- c(
+    k2_state_colors,
+    setNames(
+      grDevices::hcl.colors(length(k2_extra_states), "Dark 3"),
+      k2_extra_states
+    )
+  )
+}
+```
+
+## 11.2. Published UMAP, restricted to RNA nuclei
+
+Existing coordinates are reused. Each lineage has its own embedding; axes
+cannot be compared across lineages. Plotting subsampling does not affect tables.
+
+```{r kuppe2-rna-state-umaps, fig.width=10, fig.height=6, cache=FALSE}
+for (i in seq_along(k2_files)) {
+  tag <- names(k2_files)[i]
+
+  pool <- which(
+    k2_index$lineage == tag &
+      is.finite(k2_index$UMAP_1) &
+      is.finite(k2_index$UMAP_2)
+  )
+
+  if (!length(pool)) {
+    cat("No usable existing UMAP for", tag, "\n")
+    next
+  }
+
+  set.seed(k2_seed + i)
+  draw <- pool[sample.int(
+    length(pool),
+    min(length(pool), k2_max_plot)
+  )]
+
+  p <- ggplot2::ggplot(
+    k2_index[draw, ],
+    ggplot2::aes(UMAP_1, UMAP_2, colour = state_plot)
+  ) +
+    ggplot2::geom_point(size = 0.25, alpha = 0.65, stroke = 0) +
+    ggplot2::coord_equal() +
+    ggplot2::scale_colour_manual(values = k2_state_colors) +
+    ggplot2::guides(
+      colour = ggplot2::guide_legend(
+        override.aes = list(size = 3, alpha = 1)
+      )
+    ) +
+    ggplot2::labs(
+      title = paste0(k2_broad[[tag]], ": published states"),
+      subtitle = "Measured RNA nuclei; original co-embedding coordinates",
+      colour = "Published state",
+      x = "UMAP 1",
+      y = "UMAP 2",
+      caption = paste(
+        format(length(draw), big.mark = ","),
+        "RNA nuclei displayed."
+      )
+    ) +
+    paper_theme()
+
+  print(p)
+}
+```
+
+## 11.3. State proportions within each lineage
+
+```{r kuppe2-state-proportions, fig.width=10, fig.height=9, cache=FALSE}
+p <- ggplot2::ggplot(
+  k2_state_counts,
+  ggplot2::aes(percent, state, fill = state)
+) +
+  ggplot2::geom_col(width = 0.7) +
+  ggplot2::geom_text(
+    ggplot2::aes(
+      label = sprintf(
+        "%.1f%% (n=%s)",
+        percent,
+        format(n_nuclei, big.mark = ",", trim = TRUE)
+      )
+    ),
+    hjust = -0.08,
+    size = 3
+  ) +
+  ggplot2::facet_wrap(~ lineage, ncol = 1, scales = "free_y") +
+  ggplot2::scale_fill_manual(values = k2_state_colors) +
+  ggplot2::scale_x_continuous(
+    expand = ggplot2::expansion(mult = c(0, 0.35))
+  ) +
+  ggplot2::labs(
+    title = "Published state composition in measured RNA nuclei",
+    x = "RNA nuclei within lineage (%)",
+    y = NULL,
+    caption = paste(
+      "Denominator: all RNA nuclei in the corresponding source object,",
+      "including unannotated nuclei."
+    )
+  ) +
+  paper_theme() +
+  ggplot2::theme(legend.position = "none")
+
+print(p)
+```
+
+## 11.4. Are states distributed across donors?
+
+```{r kuppe2-donor-heatmap, fig.width=12, fig.height=9, cache=FALSE}
+if (nrow(k2_donor_counts)) {
+  p <- ggplot2::ggplot(
+    k2_donor_counts,
+    ggplot2::aes(donor, state, fill = percent)
+  ) +
+    ggplot2::geom_tile(colour = "white", linewidth = 0.3) +
+    ggplot2::facet_grid(
+      lineage ~ .,
+      scales = "free_y",
+      space = "free_y"
+    ) +
+    ggplot2::scale_fill_gradient(
+      low = "#F7FBFF",
+      high = "#08519C",
+      limits = c(0, 100)
+    ) +
+    ggplot2::labs(
+      title = "Donor support for the published RNA states",
+      x = "Source patient ID",
+      y = NULL,
+      fill = "Within donor\n(%)",
+      caption = paste(
+        "Percent within donor and lineage.",
+        "Zero counts are included; missing donor IDs are excluded."
+      )
+    ) +
+    paper_theme() +
+    ggplot2::theme(
+      axis.text.x = ggplot2::element_text(angle = 45, hjust = 1)
+    )
+
+  print(p)
+} else {
+  cat("No source patient IDs available; inspect the metadata dictionary.\n")
+}
+```
+
+## 11.5. Tissue-region composition among linked RNA nuclei
+
+Regions use the audited H5AD's `major_labl` values. `patient_group` remains a
+separate field in the saved index. Neither is recoded as a clinical diagnosis.
+
+```{r kuppe2-region-composition, fig.width=11, fig.height=10, cache=FALSE}
+k2_region_tables <- lapply(names(k2_files), function(tag) {
+  z <- k2_index[
+    k2_index$lineage == tag &
+      k2_accept &
+      k2_valid(k2_index$h5ad_region),
+    , drop = FALSE
+  ]
+
+  if (!nrow(z)) return(NULL)
+
+  tab <- as.data.frame(
+    table(
+      region = factor(z$h5ad_region),
+      state = factor(z$state_plot)
+    ),
+    stringsAsFactors = FALSE
+  )
+
+  names(tab)[3L] <- "n_nuclei"
+  tab$lineage <- tag
+  tab$percent <- 100 * tab$n_nuclei /
+    ave(tab$n_nuclei, tab$region, FUN = sum)
+
+  tab[, c("lineage", "region", "state", "n_nuclei", "percent")]
+})
+
+k2_region_counts <- do.call(rbind, k2_region_tables)
+
+if (is.null(k2_region_counts)) {
+  k2_region_counts <- data.frame(
+    lineage = character(),
+    region = character(),
+    state = character(),
+    n_nuclei = integer(),
+    percent = numeric()
+  )
+}
+
+k2_save(
+  k2_region_counts,
+  "08_linked_RNA_state_composition_by_region.csv"
+)
+
+if (nrow(k2_region_counts)) {
+  p <- ggplot2::ggplot(
+    k2_region_counts,
+    ggplot2::aes(region, percent, fill = state)
+  ) +
+    ggplot2::geom_col(width = 0.75) +
+    ggplot2::facet_wrap(~ lineage, ncol = 1, scales = "free_x") +
+    ggplot2::scale_fill_manual(values = k2_state_colors) +
+    ggplot2::scale_y_continuous(expand = c(0, 0)) +
+    ggplot2::coord_cartesian(ylim = c(0, 100)) +
+    ggplot2::labs(
+      title = "RNA state composition across tissue regions",
+      subtitle = "Restricted to accepted matches to the audited H5AD",
+      x = "Published tissue region (major_labl)",
+      y = "Linked RNA nuclei (%)",
+      fill = "Published state",
+      caption = paste(
+        "Percent within lineage and region.",
+        "Multiple regions can come from the same donor."
+      )
+    ) +
+    paper_theme()
+
+  print(p)
+} else {
+  cat("No accepted matches with region labels; inspect matching_summary.csv.\n")
+}
+```
+
+# 12. Compact checkpoint and interpretation
+
+## 12.1. Save the annotation index
+
+The RDS contains one row per source RNA nucleus, its published state, source
+sample/context fields, existing UMAP coordinates and matching diagnostics.
+`h5ad_nucleus_id` is populated only for accepted links. Nuclei without an
+accepted link remain in the source index for auditing, with no H5AD assignment.
+
+```{r kuppe2-save-compact-checkpoint, cache=FALSE}
+k2_checkpoint_file <- file.path(
+  k2_dir,
+  "Kuppe_checkpoint2_state_annotations.rds"
+)
+
+saveRDS(
+  list(
+    checkpoint = "Published RNA state annotations and verified metadata links",
+    created = Sys.time(),
+    index = k2_index,
+    sources = k2_manifest,
+    H5AD_source = audit_checkpoint$source,
+    matching_rules = c(
+      "Exact full ID, then unique sample plus 16-base barcode",
+      "Reject lineage/sample/donor conflicts and duplicate H5AD targets",
+      "Never use a bare barcode across samples"
+    ),
+    RNA_only = TRUE,
+    expression_matrices_saved = FALSE,
+    microtissue_mapping_performed = FALSE,
+    seed = k2_seed,
+    session = utils::sessionInfo()
+  ),
+  k2_checkpoint_file,
+  compress = "gzip"
+)
+
+k2_written <- unique(c(k2_written, k2_checkpoint_file))
+
+k2_export_sizes <- data.frame(
+  file = basename(k2_written),
+  size_MiB = round(file.info(k2_written)$size / 1024^2, 3)
+)
+
+show_table(k2_export_sizes)
+
+cat(
+  "Output folder:", k2_dir,
+  "\nTotal exported:",
+  round(sum(file.info(k2_written)$size) / 1024^2, 2),
+  "MiB\n"
+)
+```
+
+## 12.2. Configure reusable RNA references
+
+This section creates four RNA-only Seurat references:
+
+- All RNA nuclei in the audited H5AD.
+- All fibroblast nuclei.
+- All cardiomyocyte nuclei.
+- All myeloid nuclei.
+
+There is no subsampling or limit per cell type, state, donor or region.
+Verified published state labels are attached where available. Nuclei without
+a verified state label are retained with `state = NA`.
+
+Each reference contains sparse RNA counts, log-normalized expression,
+metadata, variable features, PCA and a UMAP projection model. Dense scaled
+expression is removed after PCA to reduce the saved file size. The references
+are written outside the workflowr project, to
+`MT_Integration/output/Kuppe_reference/RNA_reference/`; the Symphony
+references are built from the all-cell-type RNA reference in this folder.
+
+```{r kuppe3-reference-settings, cache=FALSE}
+r3_packages <- c(
+  "Seurat", "SeuratObject", "Matrix", "rhdf5",
+  "digest", "future", "uwot"
+)
+
+r3_missing <- r3_packages[!vapply(
+  r3_packages,
+  requireNamespace,
+  logical(1),
+  quietly = TRUE
+)]
+
+if (length(r3_missing)) {
+  stop(
+    "Install missing packages before knitting: ",
+    paste(r3_missing, collapse = ", ")
+  )
+}
+
+if (utils::packageVersion("Seurat") < "4.1.0") {
+  stop("Seurat >= 4.1.0 is required.")
+}
+
+suppressPackageStartupMessages(library(Seurat))
+
+if (!exists("audit_checkpoint") || !exists("k2_index")) {
+  stop(
+    "Run sections 1–12.1 first: ",
+    "audit_checkpoint and k2_index are required."
+  )
+}
+
+r3_dir <- file.path(output_root, "Kuppe_reference", "RNA_reference")
+
+dir.create(
+  r3_dir,
+  recursive = TRUE,
+  showWarnings = FALSE
+)
+
+if (!dir.exists(r3_dir) || file.access(r3_dir, 2) != 0L) {
+  stop("Cannot write to: ", r3_dir)
+}
+
+# All nuclei are retained.
+# These settings control feature selection and model fitting only.
+r3_nfeatures <- 3000L
+r3_npcs <- 30L
+r3_seed <- 123L
+r3_scale_factor <- 10000
+r3_block_values <- 2000000L
+
+# Reuse matching existing references during subsequent website builds.
+r3_force_rebuild <- FALSE
+
+r3_h5ad <- as.character(
+  audit_checkpoint$source$input_file[1L]
+)
+
+if (!file.exists(r3_h5ad)) {
+  stop("Original RNA H5AD is unavailable: ", r3_h5ad)
+}
+
+r3_source_info <- file.info(r3_h5ad)
+
+if (!identical(
+  as.numeric(r3_source_info$size),
+  as.numeric(audit_checkpoint$source$file_bytes[1L])
+)) {
+  stop("H5AD size differs from checkpoint 1. Check the source file.")
+}
+
+r3_genes <- as.character(
+  audit_checkpoint$feature_metadata$raw_var$ids
+)
+
+if (
+  !length(r3_genes) ||
+  anyNA(r3_genes) ||
+  any(!nzchar(r3_genes)) ||
+  anyDuplicated(r3_genes)
+) {
+  stop("Expected unique feature identifiers from audited /raw/var.")
+}
+
+r3_base <- audit_checkpoint$metadata
+
+r3_fields <- c(
+  "nucleus_id",
+  "cell_type_original",
+  "patient",
+  "sample",
+  "major_labl",
+  "patient_group"
+)
+
+if (!all(r3_fields %in% names(r3_base))) {
+  stop("Required audited RNA metadata fields are missing.")
+}
+
+r3_md <- data.frame(
+  nucleus_id = as.character(r3_base$nucleus_id),
+  celltype = as.character(r3_base$cell_type_original),
+  donor = as.character(r3_base$patient),
+  sample = as.character(r3_base$sample),
+  region = as.character(r3_base$major_labl),
+  study_group = as.character(r3_base$patient_group),
+  stringsAsFactors = FALSE
+)
+
+if (
+  anyNA(r3_md$nucleus_id) ||
+  any(!nzchar(r3_md$nucleus_id)) ||
+  anyDuplicated(r3_md$nucleus_id) ||
+  anyNA(r3_md$celltype) ||
+  any(!nzchar(trimws(r3_md$celltype)))
+) {
+  stop("Invalid nucleus IDs or broad cell-type labels.")
+}
+
+rownames(r3_md) <- r3_md$nucleus_id
+
+for (nm in intersect(
+  c(
+    "disease_ontology_term_id",
+    "n_counts",
+    "n_genes",
+    "percent_mito"
+  ),
+  names(r3_base)
+)) {
+  r3_md[[paste0("source_", nm)]] <- r3_base[[nm]]
+}
+
+# Attach verified state labels without excluding unlabelled nuclei.
+r3_links <- k2_index[
+  k2_index$match_status == "accepted" &
+    !is.na(k2_index$h5ad_nucleus_id) &
+    !is.na(k2_index$state) &
+    nzchar(trimws(k2_index$state)),
+  , drop = FALSE
+]
+
+if (anyDuplicated(r3_links$h5ad_nucleus_id)) {
+  stop("Duplicate accepted state links.")
+}
+
+r3_link_pos <- match(
+  r3_links$h5ad_nucleus_id,
+  r3_md$nucleus_id
+)
+
+r3_expected <- c(
+  FB = "Fibroblast",
+  CM = "Cardiomyocyte",
+  MY = "Myeloid"
+)
+
+if (
+  anyNA(r3_link_pos) ||
+  anyNA(r3_expected[r3_links$lineage]) ||
+  any(
+    r3_md$celltype[r3_link_pos] !=
+      unname(r3_expected[r3_links$lineage])
+  )
+) {
+  stop("A published state link conflicts with the audited broad lineage.")
+}
+
+r3_md$state <- r3_links$state[
+  match(
+    r3_md$nucleus_id,
+    r3_links$h5ad_nucleus_id
+  )
+]
+
+r3_md$state_verified <- !is.na(r3_md$state)
+
+stopifnot(
+  r3_nfeatures >= 100L,
+  r3_npcs >= 2L,
+  r3_block_values >= 1L
+)
+```
+
+
+## 12.3. Read the complete sparse RNA counts
+
+Every nucleus is retained in its original H5AD order. The cell-type-specific
+references include every nucleus carrying the corresponding audited broad
+label, including those without a verified fine-state label.
+
+The reader supports AnnData CSC and CSR sparse storage. It scans `/raw/X`
+in bounded blocks and checks stored values for finite, nonnegative,
+integer-like values. These checks establish count compatibility; source
+information is recorded in each reference.
+
+```{r kuppe3-reference-helpers, include=FALSE, cache=FALSE}
+r3_sparse_counts <- function(
+  file,
+  selected_rows,
+  genes,
+  n_obs,
+  block_size
+) {
+  path <- "/raw/X"
+
+  attrs <- rhdf5::h5readAttributes(file, path)
+
+  encoding <- as.character(
+    unlist(
+      attrs[["encoding-type"]],
+      use.names = FALSE
+    )
+  )
+
+  if (!length(encoding)) {
+    encoding <- as.character(
+      unlist(
+        attrs[["h5sparse_format"]],
+        use.names = FALSE
+      )
+    )
+  }
+
+  shape <- as.numeric(
+    unlist(
+      attrs[["shape"]],
+      use.names = FALSE
+    )
+  )
+
+  if (!length(shape)) {
+    shape <- as.numeric(
+      unlist(
+        attrs[["h5sparse_shape"]],
+        use.names = FALSE
+      )
+    )
+  }
+
+  if (
+    length(encoding) != 1L ||
+    !encoding %in% c(
+      "csc_matrix", "csr_matrix", "csc", "csr"
+    )
+  ) {
+    stop("Expected an audited sparse CSC/CSR matrix at /raw/X.")
+  }
+
+  if (!identical(
+    shape,
+    c(
+      as.numeric(n_obs),
+      as.numeric(length(genes))
+    )
+  )) {
+    stop("/raw/X dimensions disagree with audited metadata/features.")
+  }
+
+  is_csc <- encoding %in% c("csc_matrix", "csc")
+
+  ptr <- as.numeric(
+    rhdf5::h5read(
+      file,
+      paste0(path, "/indptr")
+    )
+  )
+
+  outer_n <- if (is_csc) length(genes) else n_obs
+  inner_n <- if (is_csc) n_obs else length(genes)
+
+  if (
+    length(ptr) != outer_n + 1L ||
+    any(!is.finite(ptr)) ||
+    ptr[1L] != 0 ||
+    any(diff(ptr) < 0) ||
+    any(ptr != floor(ptr))
+  ) {
+    stop("Invalid sparse indptr.")
+  }
+
+  nnz <- utils::tail(ptr, 1L)
+
+  if (nnz < 1) {
+    stop("The raw RNA matrix has no stored values.")
+  }
+
+  inventory <- rhdf5::h5ls(
+    file,
+    recursive = TRUE
+  )
+
+  storage <- inventory[
+    inventory$group == path &
+      inventory$name %in% c("data", "indices"),
+    , drop = FALSE
+  ]
+
+  lengths <- suppressWarnings(
+    as.numeric(gsub(" ", "", storage$dim))
+  )
+
+  if (
+    nrow(storage) != 2L ||
+    anyNA(lengths) ||
+    any(lengths != nnz)
+  ) {
+    stop("Sparse data/indices lengths disagree with indptr.")
+  }
+
+  selected_rows <- as.integer(selected_rows)
+
+  if (
+    anyNA(selected_rows) ||
+    anyDuplicated(selected_rows) ||
+    any(selected_rows < 1L | selected_rows > n_obs)
+  ) {
+    stop("Invalid selected RNA rows.")
+  }
+
+  lookup <- integer(n_obs)
+  lookup[selected_rows] <- seq_along(selected_rows)
+
+  out_i <- out_j <- out_x <- list()
+
+  nblocks <- ceiling(nnz / block_size)
+
+  for (b in seq_len(nblocks)) {
+    start0 <- (b - 1) * block_size
+    n <- min(block_size, nnz - start0)
+
+    ix <- as.numeric(
+      rhdf5::h5read(
+        file,
+        paste0(path, "/indices"),
+        start = start0 + 1,
+        count = n
+      )
+    )
+
+    val <- as.numeric(
+      rhdf5::h5read(
+        file,
+        paste0(path, "/data"),
+        start = start0 + 1,
+        count = n
+      )
+    )
+
+    if (
+      length(ix) != n ||
+      length(val) != n ||
+      any(!is.finite(ix)) ||
+      any(
+        ix < 0 |
+          ix >= inner_n |
+          ix != floor(ix)
+      )
+    ) {
+      stop("Invalid sparse indices/block length.")
+    }
+
+    if (
+      any(!is.finite(val)) ||
+      any(val < 0) ||
+      any(abs(val - round(val)) > 1e-6)
+    ) {
+      stop(
+        "/raw/X contains values incompatible with ",
+        "nonnegative integer counts."
+      )
+    }
+
+    if (is_csc) {
+      jj <- lookup[ix + 1]
+      keep <- which(jj > 0L & val != 0)
+
+      if (length(keep)) {
+        out_i[[length(out_i) + 1L]] <- findInterval(
+          start0 + keep - 1,
+          ptr
+        )
+
+        out_j[[length(out_j) + 1L]] <- jj[keep]
+      }
+    } else {
+      source_rows <- findInterval(
+        start0 + seq_len(n) - 1,
+        ptr
+      )
+
+      jj <- lookup[source_rows]
+      keep <- which(jj > 0L & val != 0)
+
+      if (length(keep)) {
+        out_i[[length(out_i) + 1L]] <- ix[keep] + 1
+        out_j[[length(out_j) + 1L]] <- jj[keep]
+      }
+    }
+
+    if (length(keep)) {
+      out_x[[length(out_x) + 1L]] <- val[keep]
+    }
+
+    if (
+      b == 1L ||
+      b %% 25L == 0L ||
+      b == nblocks
+    ) {
+      message(
+        "RNA count scan: block ",
+        b, "/", nblocks
+      )
+    }
+  }
+
+  if (!length(out_x)) {
+    stop("No nonzero RNA counts for the selected nuclei.")
+  }
+
+  counts <- Matrix::sparseMatrix(
+    i = unlist(out_i, use.names = FALSE),
+    j = unlist(out_j, use.names = FALSE),
+    x = unlist(out_x, use.names = FALSE),
+    dims = c(
+      length(genes),
+      length(selected_rows)
+    )
+  )
+
+  counts <- Matrix::drop0(counts)
+  rownames(counts) <- genes
+
+  counts
+}
+
+
+r3_check_reference <- function(ref, signature) {
+  inherits(ref, "Seurat") &&
+    identical(
+      ref@misc$reference_build$signature,
+      signature
+    ) &&
+    identical(names(ref@assays), "RNA") &&
+    all(
+      c("pca", "umap") %in% names(ref@reductions)
+    ) &&
+    !is.null(ref[["umap"]]@misc$model) &&
+    nrow(
+      SeuratObject::Loadings(ref[["pca"]])
+    ) > 1L &&
+    nrow(ref[["RNA"]]@scale.data) == 0L &&
+    identical(
+      rownames(ref[[]]),
+      colnames(ref)
+    )
+}
+
+
+r3_fit_reference <- function(
+  counts,
+  md,
+  id,
+  signature
+) {
+  if (
+    ncol(counts) < 50L ||
+    nrow(counts) < 100L
+  ) {
+    stop("Too few cells/features to fit reference: ", id)
+  }
+
+  if (any(Matrix::colSums(counts) <= 0)) {
+    stop("A reference nucleus has zero RNA counts.")
+  }
+
+  colnames(counts) <- rownames(md)
+
+  # Explicit classic RNA Assay for compatibility with Seurat 4/5.
+  assay <- SeuratObject::CreateAssayObject(
+    counts = counts,
+    min.cells = 0,
+    min.features = 0
+  )
+
+  SeuratObject::Key(assay) <- "rna_"
+
+  if (!identical(
+    rownames(assay),
+    rownames(counts)
+  )) {
+    stop("Seurat changed feature identifiers.")
+  }
+
+  ref <- SeuratObject::CreateSeuratObject(
+    counts = assay,
+    assay = "RNA",
+    meta.data = md,
+    project = paste0("Kuppe_", id)
+  )
+
+  ref <- Seurat::NormalizeData(
+    ref,
+    normalization.method = "LogNormalize",
+    scale.factor = r3_scale_factor,
+    verbose = FALSE
+  )
+
+  ref <- Seurat::FindVariableFeatures(
+    ref,
+    selection.method = "vst",
+    nfeatures = min(
+      r3_nfeatures,
+      nrow(ref) - 1L
+    ),
+    verbose = FALSE
+  )
+
+  ref <- Seurat::ScaleData(
+    ref,
+    features = SeuratObject::VariableFeatures(ref),
+    block.size = 500L,
+    verbose = FALSE
+  )
+
+  npcs <- min(
+    r3_npcs,
+    ncol(ref) - 1L,
+    length(
+      SeuratObject::VariableFeatures(ref)
+    ) - 1L
+  )
+
+  ref <- Seurat::RunPCA(
+    ref,
+    features = SeuratObject::VariableFeatures(ref),
+    npcs = npcs,
+    seed.use = r3_seed,
+    verbose = FALSE
+  )
+
+  dims <- seq_len(
+    ncol(
+      SeuratObject::Embeddings(ref[["pca"]])
+    )
+  )
+
+  if (length(dims) < 2L) {
+    stop("Insufficient nonzero-variance PCs for: ", id)
+  }
+
+  ref <- Seurat::RunUMAP(
+    ref,
+    reduction = "pca",
+    dims = dims,
+    n.neighbors = min(
+      30L,
+      ncol(ref) - 1L
+    ),
+    min.dist = 0.3,
+    umap.method = "uwot",
+    return.model = TRUE,
+    seed.use = r3_seed,
+    verbose = FALSE
+  )
+
+  # Broad identities are complete.
+  # Fine-state labels remain available separately in ref$state.
+  SeuratObject::Idents(ref) <- "celltype"
+
+  # Retain normalized RNA expression, PCA and the UMAP model.
+  # Remove the dense scaled-expression matrix after fitting.
+  a <- ref[["RNA"]]
+  a@scale.data <- matrix(
+    numeric(),
+    nrow = 0L,
+    ncol = 0L
+  )
+  ref[["RNA"]] <- a
+
+  ref@misc$reference_build <- list(
+    signature = signature,
+    reference_id = id,
+    created = Sys.time(),
+    source_H5AD = normalizePath(
+      r3_h5ad,
+      mustWork = TRUE
+    ),
+    source_matrix = "/raw/X",
+    source_bytes = r3_source_info$size,
+    source_mtime = as.character(
+      r3_source_info$mtime
+    ),
+    normalization = "LogNormalize",
+    scale_factor = r3_scale_factor,
+    mapping_features = rownames(
+      SeuratObject::Loadings(ref[["pca"]])
+    ),
+    mapping_dims = dims,
+    selection = if (id == "AllCellTypes") {
+      "Every audited RNA nucleus"
+    } else {
+      "Every audited RNA nucleus of this broad lineage"
+    },
+    subsampling_performed = FALSE,
+    unlabelled_states_retained = TRUE,
+    expression_origin = paste(
+      "RNA H5AD /raw/X;",
+      "not imputed ATAC expression"
+    ),
+    all_stored_raw_values_count_compatible = TRUE,
+    dense_scaled_expression_saved = FALSE,
+    UMAP_is_new_reference_embedding = TRUE,
+    Seurat_version = as.character(
+      utils::packageVersion("Seurat")
+    )
+  )
+
+  methods::validObject(ref)
+
+  if (!r3_check_reference(ref, signature)) {
+    stop("Reference validation failed: ", id)
+  }
+
+  ref
+}
+```
+
+## 12.4. Fit and save the four complete RNA references
+
+The overview includes every RNA nucleus. Each lineage reference includes
+every nucleus with the corresponding published broad annotation.
+
+Existing outputs are reused only when their nuclei, metadata, source file,
+preparation code, settings and package versions match. Previously subsampled
+references will therefore be rebuilt.
+
+```{r kuppe3-build-save-references, cache=FALSE}
+# Complete dataset: no caps and no sampling.
+r3_plans <- list(
+  AllCellTypes = seq_len(nrow(r3_md))
+)
+
+for (tag in names(r3_expected)) {
+  ii <- which(
+    r3_md$celltype == r3_expected[[tag]]
+  )
+
+  if (!length(ii)) {
+    stop("No audited RNA nuclei for ", tag, ".")
+  }
+
+  r3_plans[[tag]] <- ii
+}
+
+stopifnot(
+  identical(
+    r3_plans$AllCellTypes,
+    seq_len(nrow(r3_md))
+  )
+)
+
+r3_outputs <- setNames(
+  file.path(
+    r3_dir,
+    paste0(
+      "Kuppe_",
+      names(r3_plans),
+      "_RNA_reference.rds"
+    )
+  ),
+  names(r3_plans)
+)
+
+r3_signatures <- vapply(
+  names(r3_plans),
+  function(id) {
+    digest::digest(
+      list(
+        source = normalizePath(
+          r3_h5ad,
+          mustWork = TRUE
+        ),
+        bytes = r3_source_info$size,
+        mtime = as.numeric(
+          r3_source_info$mtime
+        ),
+        matrix = "/raw/X",
+        genes = r3_genes,
+        metadata = r3_md[
+          r3_plans[[id]],
+          , drop = FALSE
+        ],
+        parameters = list(
+          selection = "Full dataset; no subsampling",
+          nfeatures = r3_nfeatures,
+          npcs = r3_npcs,
+          seed = r3_seed,
+          scale_factor = r3_scale_factor
+        ),
+        build_code = lapply(
+          list(
+            r3_sparse_counts,
+            r3_fit_reference
+          ),
+          body
+        ),
+        versions = vapply(
+          c("Seurat", "SeuratObject", "uwot"),
+          function(p) {
+            as.character(
+              utils::packageVersion(p)
+            )
+          },
+          character(1)
+        )
+      ),
+      algo = "xxhash64"
+    )
+  },
+  character(1)
+)
+
+r3_manifest <- r3_composition <- list()
+r3_needs_build <- names(r3_plans)
+
+
+r3_collect <- function(ref, id) {
+  md <- ref[[]]
+
+  r3_manifest[[id]] <<- data.frame(
+    reference = id,
+    file = r3_outputs[[id]],
+    n_nuclei = ncol(ref),
+    n_genes = nrow(ref),
+    n_mapping_features = nrow(
+      SeuratObject::Loadings(ref[["pca"]])
+    ),
+    n_PCs = ncol(
+      SeuratObject::Embeddings(ref[["pca"]])
+    ),
+    n_broad_celltypes = length(
+      unique(md$celltype)
+    ),
+    n_verified_states = length(
+      unique(md$state[!is.na(md$state)])
+    ),
+    n_nuclei_without_verified_state = sum(
+      is.na(md$state)
+    ),
+    all_expected_nuclei_retained = identical(
+      colnames(ref),
+      r3_md$nucleus_id[r3_plans[[id]]]
+    ),
+    size_MiB = round(
+      file.info(r3_outputs[[id]])$size / 1024^2,
+      2
+    ),
+    UMAP_model_saved = !is.null(
+      ref[["umap"]]@misc$model
+    ),
+    signature = r3_signatures[[id]]
+  )
+
+  d <- md[
+    , c("celltype", "state", "donor", "region"),
+    drop = FALSE
+  ]
+
+  d[] <- lapply(d, function(z) {
+    z <- as.character(z)
+    z[is.na(z) | !nzchar(z)] <- "[missing]"
+    z
+  })
+
+  tab <- stats::aggregate(
+    list(
+      n_nuclei = rep.int(1L, nrow(d))
+    ),
+    d,
+    sum
+  )
+
+  tab$reference <- id
+  r3_composition[[id]] <<- tab
+}
+
+
+# Reuse references that match the complete current preparation.
+if (!r3_force_rebuild) {
+  for (id in names(r3_plans)) {
+    if (!file.exists(r3_outputs[[id]])) next
+
+    old <- tryCatch(
+      readRDS(r3_outputs[[id]]),
+      error = function(e) NULL
+    )
+
+    if (
+      !is.null(old) &&
+      r3_check_reference(
+        old,
+        r3_signatures[[id]]
+      )
+    ) {
+      message(
+        "Reusing prepared reference: ",
+        id
+      )
+
+      r3_collect(old, id)
+
+      r3_needs_build <- setdiff(
+        r3_needs_build,
+        id
+      )
+    }
+
+    rm(old)
+    invisible(gc())
+  }
+}
+
+
+if (length(r3_needs_build)) {
+  # Read the union once rather than scanning the H5AD four times.
+  r3_pool_rows <- sort(unique(unlist(
+    r3_plans[r3_needs_build],
+    use.names = FALSE
+  )))
+
+  r3_pool <- r3_sparse_counts(
+    r3_h5ad,
+    r3_pool_rows,
+    r3_genes,
+    nrow(r3_md),
+    r3_block_values
+  )
+
+  colnames(r3_pool) <- r3_md$nucleus_id[
+    r3_pool_rows
+  ]
+
+  if (
+    !identical(
+      file.info(r3_h5ad)$size,
+      r3_source_info$size
+    ) ||
+    !identical(
+      file.info(r3_h5ad)$mtime,
+      r3_source_info$mtime
+    )
+  ) {
+    stop("The H5AD changed during extraction.")
+  }
+
+  r3_run_builds <- function() {
+    previous_plan <- future::plan()
+
+    on.exit(
+      future::plan(previous_plan),
+      add = TRUE
+    )
+
+    # Avoid exporting large matrices to separate R workers.
+    future::plan(future::sequential)
+
+    for (id in r3_needs_build) {
+      message(
+        "Fitting RNA reference: ",
+        id
+      )
+
+      ii <- r3_plans[[id]]
+      jj <- match(ii, r3_pool_rows)
+
+      if (anyNA(jj)) {
+        stop("Internal reference extraction mismatch.")
+      }
+
+      ref <- r3_fit_reference(
+        r3_pool[, jj, drop = FALSE],
+        r3_md[ii, , drop = FALSE],
+        id,
+        r3_signatures[[id]]
+      )
+
+      destination <- r3_outputs[[id]]
+
+      temporary <- tempfile(
+        pattern = ".reference_",
+        tmpdir = r3_dir,
+        fileext = ".rds"
+      )
+
+      # Complete the write before replacing the final reference.
+      tryCatch(
+        {
+          saveRDS(
+            ref,
+            temporary,
+            compress = "gzip"
+          )
+
+          if (!file.rename(
+            temporary,
+            destination
+          )) {
+            stop(
+              "Could not move reference into place: ",
+              destination
+            )
+          }
+        },
+        finally = {
+          if (file.exists(temporary)) {
+            unlink(temporary)
+          }
+        }
+      )
+
+      r3_collect(ref, id)
+
+      rm(ref)
+      invisible(gc())
+    }
+  }
+
+  r3_run_builds()
+
+  rm(r3_pool)
+  invisible(gc())
+}
+
+
+r3_manifest <- do.call(
+  rbind,
+  r3_manifest[names(r3_plans)]
+)
+
+r3_composition <- do.call(
+  rbind,
+  r3_composition[names(r3_plans)]
+)
+
+rownames(r3_manifest) <- NULL
+rownames(r3_composition) <- NULL
+
+utils::write.csv(
+  r3_manifest,
+  file.path(
+    r3_dir,
+    "RNA_reference_manifest.csv"
+  ),
+  row.names = FALSE
+)
+
+utils::write.csv(
+  r3_composition,
+  file.path(
+    r3_dir,
+    "RNA_reference_composition.csv"
+  ),
+  row.names = FALSE
+)
+
+show_table(r3_manifest)
+
+cat(
+  "Saved references:", r3_dir,
+  "\nTotal reference RDS size:",
+  round(sum(r3_manifest$size_MiB), 2),
+  "MiB\n"
+)
+```
+
+## 12.5. Saved references for the independent mapping reports
+
+The following files are saved outside the workflowr project, under
+`MT_Integration/output/Kuppe_reference/RNA_reference/`:
+
+| Reference | Contents |
+|---|---|
+| `Kuppe_AllCellTypes_RNA_reference.rds` | Every RNA nucleus across all published broad cell types |
+| `Kuppe_FB_RNA_reference.rds` | Every fibroblast RNA nucleus |
+| `Kuppe_CM_RNA_reference.rds` | Every cardiomyocyte RNA nucleus |
+| `Kuppe_MY_RNA_reference.rds` | Every myeloid RNA nucleus |
+
+The overall reference includes pericytes, vascular smooth muscle cells,
+endothelial cells, lymphoid cells and the other published broad populations.
+
+Published fine-state labels are stored in `state`. Nuclei without a verified
+state label remain in the objects with `state = NA`. The `state_verified`
+column identifies nuclei with accepted published state annotations.
+
+All four references contain:
+
+- RNA counts and log-normalized RNA expression for all retained genes.
+- Broad cell-type and available fine-state annotations.
+- Donor, sample, tissue-region and study-group metadata.
+- Variable features and independently fitted PCA.
+- A new UMAP with its projection model.
+
+The mapping settings are:
+
+- Normalization: `LogNormalize`.
+- Scale factor: `10000`.
+- RNA assay: `RNA`.
+- Reference reduction: `pca`.
+- UMAP projection model: `umap`.
+
+The exact mapping features and dimensions are stored in
+`reference@misc$reference_build`. Each reference has its own newly fitted
+embedding, rather than the original published UMAP coordinates. The Symphony
+references in `Kuppe_Symphony_References.Rmd` are built from
+`Kuppe_AllCellTypes_RNA_reference.rds`.
+
+```{r kuppe3-load-example, eval=FALSE}
+output_root <- file.path(dirname(normalizePath(here::here())), "output")
+reference <- readRDS(file.path(
+  output_root,
+  "Kuppe_reference",
+  "RNA_reference",
+  "Kuppe_AllCellTypes_RNA_reference.rds"
+))
+
+reference@misc$reference_build
+```
+
+The manifest reports `all_expected_nuclei_retained`; this should be `TRUE`
+for all four references. It also reports the number of nuclei without
+verified fine-state labels and the actual saved file sizes.
+
+# 13. Session information and sources
+
+```{r kuppe2-session, cache=FALSE}
+utils::sessionInfo()
+```
+
+- Kuppe et al. *Spatial multi-omic map of human myocardial infarction*.
+  Nature (2022): <https://doi.org/10.1038/s41586-022-05060-x>.
+- Published state objects: <https://zenodo.org/records/7098004>.
+- Authors' co-embedding and annotation notebooks:
+  <https://github.com/saezlab/visium_heart/tree/master/sub-clustering>.
+
+
+
+
+
+
+
+
