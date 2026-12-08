@@ -1,0 +1,2571 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+
+
+
+<title>Integrated Kuppe snRNA-seq references for microtissue mapping</title>
+
+<script src="site_libs/header-attrs-2.30/header-attrs.js"></script>
+<script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="site_libs/bootstrap-3.3.5/css/cosmo.min.css" rel="stylesheet" />
+<script src="site_libs/bootstrap-3.3.5/js/bootstrap.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/html5shiv.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/respond.min.js"></script>
+<style>h1 {font-size: 34px;}
+       h1.title {font-size: 38px;}
+       h2 {font-size: 30px;}
+       h3 {font-size: 24px;}
+       h4 {font-size: 18px;}
+       h5 {font-size: 16px;}
+       h6 {font-size: 12px;}
+       code {color: inherit; background-color: rgba(0, 0, 0, 0.04);}
+       pre:not([class]) { background-color: white }</style>
+<script src="site_libs/jqueryui-1.13.2/jquery-ui.min.js"></script>
+<link href="site_libs/tocify-1.9.1/jquery.tocify.css" rel="stylesheet" />
+<script src="site_libs/tocify-1.9.1/jquery.tocify.js"></script>
+<script src="site_libs/navigation-1.1/tabsets.js"></script>
+<script src="site_libs/navigation-1.1/codefolding.js"></script>
+<link href="site_libs/highlightjs-9.12.0/textmate.css" rel="stylesheet" />
+<script src="site_libs/highlightjs-9.12.0/highlight.js"></script>
+<link href="site_libs/htmltools-fill-0.5.8.1/fill.css" rel="stylesheet" />
+<script src="site_libs/htmlwidgets-1.6.4/htmlwidgets.js"></script>
+<link href="site_libs/datatables-css-0.0.0/datatables-crosstalk.css" rel="stylesheet" />
+<script src="site_libs/datatables-binding-0.34.0/datatables.js"></script>
+<link href="site_libs/dt-core-1.13.6/css/jquery.dataTables.min.css" rel="stylesheet" />
+<link href="site_libs/dt-core-1.13.6/css/jquery.dataTables.extra.css" rel="stylesheet" />
+<script src="site_libs/dt-core-1.13.6/js/jquery.dataTables.min.js"></script>
+<link href="site_libs/nouislider-7.0.10/jquery.nouislider.min.css" rel="stylesheet" />
+<script src="site_libs/nouislider-7.0.10/jquery.nouislider.min.js"></script>
+<link href="site_libs/selectize-0.12.0/selectize.bootstrap3.css" rel="stylesheet" />
+<script src="site_libs/selectize-0.12.0/selectize.min.js"></script>
+<link href="site_libs/crosstalk-1.2.2/css/crosstalk.min.css" rel="stylesheet" />
+<script src="site_libs/crosstalk-1.2.2/js/crosstalk.min.js"></script>
+<link href="site_libs/font-awesome-6.5.2/css/all.min.css" rel="stylesheet" />
+<link href="site_libs/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet" />
+
+<link rel="icon" href="https://github.com/workflowr/workflowr-assets/raw/main/img/reproducible.png">
+<!-- Add a small amount of space between sections. -->
+<style type="text/css">
+div.section {
+  padding-top: 12px;
+}
+</style>
+
+
+
+<style type="text/css">
+  code{white-space: pre-wrap;}
+  span.smallcaps{font-variant: small-caps;}
+  span.underline{text-decoration: underline;}
+  div.column{display: inline-block; vertical-align: top; width: 50%;}
+  div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+  ul.task-list{list-style: none;}
+    </style>
+
+<style type="text/css">code{white-space: pre;}</style>
+<script type="text/javascript">
+if (window.hljs) {
+  hljs.configure({languages: []});
+  hljs.initHighlightingOnLoad();
+  if (document.readyState && document.readyState === "complete") {
+    window.setTimeout(function() { hljs.initHighlighting(); }, 0);
+  }
+}
+</script>
+
+
+
+
+
+
+
+
+
+<style type = "text/css">
+.main-container {
+  max-width: 940px;
+  margin-left: auto;
+  margin-right: auto;
+}
+img {
+  max-width:100%;
+}
+.tabbed-pane {
+  padding-top: 12px;
+}
+.html-widget {
+  margin-bottom: 20px;
+}
+button.code-folding-btn:focus {
+  outline: none;
+}
+summary {
+  display: list-item;
+}
+details > summary > p:only-child {
+  display: inline;
+}
+pre code {
+  padding: 0;
+}
+</style>
+
+
+<style type="text/css">
+.dropdown-submenu {
+  position: relative;
+}
+.dropdown-submenu>.dropdown-menu {
+  top: 0;
+  left: 100%;
+  margin-top: -6px;
+  margin-left: -1px;
+  border-radius: 0 6px 6px 6px;
+}
+.dropdown-submenu:hover>.dropdown-menu {
+  display: block;
+}
+.dropdown-submenu>a:after {
+  display: block;
+  content: " ";
+  float: right;
+  width: 0;
+  height: 0;
+  border-color: transparent;
+  border-style: solid;
+  border-width: 5px 0 5px 5px;
+  border-left-color: #cccccc;
+  margin-top: 5px;
+  margin-right: -10px;
+}
+.dropdown-submenu:hover>a:after {
+  border-left-color: #adb5bd;
+}
+.dropdown-submenu.pull-left {
+  float: none;
+}
+.dropdown-submenu.pull-left>.dropdown-menu {
+  left: -100%;
+  margin-left: 10px;
+  border-radius: 6px 0 6px 6px;
+}
+</style>
+
+<script type="text/javascript">
+// manage active state of menu based on current page
+$(document).ready(function () {
+  // active menu anchor
+  href = window.location.pathname
+  href = href.substr(href.lastIndexOf('/') + 1)
+  if (href === "")
+    href = "index.html";
+  var menuAnchor = $('a[href="' + href + '"]');
+
+  // mark the anchor link active (and if it's in a dropdown, also mark that active)
+  var dropdown = menuAnchor.closest('li.dropdown');
+  if (window.bootstrap) { // Bootstrap 4+
+    menuAnchor.addClass('active');
+    dropdown.find('> .dropdown-toggle').addClass('active');
+  } else { // Bootstrap 3
+    menuAnchor.parent().addClass('active');
+    dropdown.addClass('active');
+  }
+
+  // Navbar adjustments
+  var navHeight = $(".navbar").first().height() + 15;
+  var style = document.createElement('style');
+  var pt = "padding-top: " + navHeight + "px; ";
+  var mt = "margin-top: -" + navHeight + "px; ";
+  var css = "";
+  // offset scroll position for anchor links (for fixed navbar)
+  for (var i = 1; i <= 6; i++) {
+    css += ".section h" + i + "{ " + pt + mt + "}\n";
+  }
+  style.innerHTML = "body {" + pt + "padding-bottom: 40px; }\n" + css;
+  document.head.appendChild(style);
+});
+</script>
+
+<!-- tabsets -->
+
+<style type="text/css">
+.tabset-dropdown > .nav-tabs {
+  display: inline-table;
+  max-height: 500px;
+  min-height: 44px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.tabset-dropdown > .nav-tabs > li.active:before, .tabset-dropdown > .nav-tabs.nav-tabs-open:before {
+  content: "\e259";
+  font-family: 'Glyphicons Halflings';
+  display: inline-block;
+  padding: 10px;
+  border-right: 1px solid #ddd;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li.active:before {
+  content: "\e258";
+  font-family: 'Glyphicons Halflings';
+  border: none;
+}
+
+.tabset-dropdown > .nav-tabs > li.active {
+  display: block;
+}
+
+.tabset-dropdown > .nav-tabs > li > a,
+.tabset-dropdown > .nav-tabs > li > a:focus,
+.tabset-dropdown > .nav-tabs > li > a:hover {
+  border: none;
+  display: inline-block;
+  border-radius: 4px;
+  background-color: transparent;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li {
+  display: block;
+  float: none;
+}
+
+.tabset-dropdown > .nav-tabs > li {
+  display: none;
+}
+</style>
+
+<!-- code folding -->
+<style type="text/css">
+.code-folding-btn { margin-bottom: 4px; }
+</style>
+
+
+
+<style type="text/css">
+
+#TOC {
+  margin: 25px 0px 20px 0px;
+}
+@media (max-width: 768px) {
+#TOC {
+  position: relative;
+  width: 100%;
+}
+}
+
+@media print {
+.toc-content {
+  /* see https://github.com/w3c/csswg-drafts/issues/4434 */
+  float: right;
+}
+}
+
+.toc-content {
+  padding-left: 30px;
+  padding-right: 40px;
+}
+
+div.main-container {
+  max-width: 1200px;
+}
+
+div.tocify {
+  width: 20%;
+  max-width: 260px;
+  max-height: 85%;
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+  div.tocify {
+    width: 25%;
+  }
+}
+
+@media (max-width: 767px) {
+  div.tocify {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+.tocify ul, .tocify li {
+  line-height: 20px;
+}
+
+.tocify-subheader .tocify-item {
+  font-size: 0.90em;
+}
+
+.tocify .list-group-item {
+  border-radius: 0px;
+}
+
+
+</style>
+
+
+
+</head>
+
+<body>
+
+
+<div class="container-fluid main-container">
+
+
+<!-- setup 3col/9col grid for toc_float and main content  -->
+<div class="row">
+<div class="col-xs-12 col-sm-4 col-md-3">
+<div id="TOC" class="tocify">
+</div>
+</div>
+
+<div class="toc-content col-xs-12 col-sm-8 col-md-9">
+
+
+
+
+<div class="navbar navbar-default  navbar-fixed-top" role="navigation">
+  <div class="container">
+    <div class="navbar-header">
+      <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-bs-toggle="collapse" data-target="#navbar" data-bs-target="#navbar">
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+      </button>
+      <a class="navbar-brand" href="index.html">Integration</a>
+    </div>
+    <div id="navbar" class="navbar-collapse collapse">
+      <ul class="nav navbar-nav">
+        <li>
+  <a href="index.html">Home</a>
+</li>
+<li>
+  <a href="about.html">About</a>
+</li>
+<li>
+  <a href="license.html">License</a>
+</li>
+      </ul>
+      <ul class="nav navbar-nav navbar-right">
+        <li>
+  <a href="https://github.com/Sophie-Alice/MT_Integration">
+    <span class="fab fa-github"></span>
+     
+    Source code
+  </a>
+</li>
+      </ul>
+    </div><!--/.nav-collapse -->
+  </div><!--/.container -->
+</div><!--/.navbar -->
+
+<div id="header">
+
+<div class="btn-group pull-right float-right">
+<button type="button" class="btn btn-default btn-xs btn-secondary btn-sm dropdown-toggle" data-toggle="dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><span>Code</span> <span class="caret"></span></button>
+<ul class="dropdown-menu dropdown-menu-right" style="min-width: 50px;">
+<li><a id="rmd-show-all-code" href="#">Show All Code</a></li>
+<li><a id="rmd-hide-all-code" href="#">Hide All Code</a></li>
+</ul>
+</div>
+
+
+
+<h1 class="title toc-ignore">Integrated Kuppe snRNA-seq references for
+microtissue mapping</h1>
+<h3 class="subtitle">Symphony references with Harmony correction across
+patients</h3>
+
+</div>
+
+
+<p>
+<button type="button" class="btn btn-default btn-workflowr btn-workflowr-report" data-toggle="collapse" data-target="#workflowr-report">
+<span class="glyphicon glyphicon-list" aria-hidden="true"></span>
+workflowr <span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span>
+</button>
+</p>
+<div id="workflowr-report" class="collapse">
+<ul class="nav nav-tabs">
+<li class="active">
+<a data-toggle="tab" href="#summary">Summary</a>
+</li>
+<li>
+<a data-toggle="tab" href="#checks"> Checks <span
+class="glyphicon glyphicon-ok text-success" aria-hidden="true"></span>
+</a>
+</li>
+<li>
+<a data-toggle="tab" href="#versions">Past versions</a>
+</li>
+</ul>
+<div class="tab-content">
+<div id="summary" class="tab-pane fade in active">
+<p>
+<strong>Last updated:</strong> 2026-12-08
+</p>
+<p>
+<strong>Checks:</strong> <span
+class="glyphicon glyphicon-ok text-success" aria-hidden="true"></span> 7
+<span class="glyphicon glyphicon-exclamation-sign text-danger"
+aria-hidden="true"></span> 0
+</p>
+<p>
+<strong>Knit directory:</strong> <code>Integration/</code> <span
+class="glyphicon glyphicon-question-sign" aria-hidden="true"
+title="This is the local directory in which the code in this file was executed.">
+</span>
+</p>
+<p>
+This reproducible <a href="https://rmarkdown.rstudio.com">R Markdown</a>
+analysis was created with <a
+  href="https://github.com/workflowr/workflowr">workflowr</a> (version
+1.7.2). The <em>Checks</em> tab describes the reproducibility checks
+that were applied when the results were created. The <em>Past
+versions</em> tab lists the development history.
+</p>
+<hr>
+</div>
+<div id="checks" class="tab-pane fade">
+<div id="workflowr-checks" class="panel-group">
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRMarkdownfilestronguptodate">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>R Markdown file:</strong> up-to-date
+</a>
+</p>
+</div>
+<div id="strongRMarkdownfilestronguptodate"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>Great! Since the R Markdown file has been committed to the Git
+repository, you know the exact version of the code that produced these
+results.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongEnvironmentstrongempty">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Environment:</strong> empty </a>
+</p>
+</div>
+<div id="strongEnvironmentstrongempty" class="panel-collapse collapse">
+<div class="panel-body">
+<p>Great job! The global environment was empty. Objects defined in the
+global environment can affect the analysis in your R Markdown file in
+unknown ways. For reproduciblity it’s best to always run the code in an
+empty environment.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongSeedstrongcodesetseed20260910code">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Seed:</strong>
+<code>set.seed(20260910)</code> </a>
+</p>
+</div>
+<div id="strongSeedstrongcodesetseed20260910code"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>The command <code>set.seed(20260910)</code> was run prior to running
+the code in the R Markdown file. Setting a seed ensures that any results
+that rely on randomness, e.g. subsampling or permutations, are
+reproducible.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongSessioninformationstrongrecorded">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Session information:</strong>
+recorded </a>
+</p>
+</div>
+<div id="strongSessioninformationstrongrecorded"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>Great job! Recording the operating system, R version, and package
+versions is critical for reproducibility.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongCachestrongnone">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Cache:</strong> none </a>
+</p>
+</div>
+<div id="strongCachestrongnone" class="panel-collapse collapse">
+<div class="panel-body">
+<p>Nice! There were no cached chunks for this analysis, so you can be
+confident that you successfully produced the results during this
+run.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongFilepathsstrongrelative">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>File paths:</strong> relative </a>
+</p>
+</div>
+<div id="strongFilepathsstrongrelative" class="panel-collapse collapse">
+<div class="panel-body">
+<p>Great job! Using relative paths to the files within your workflowr
+project makes it easier to run your code on other machines.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongahrefhttpsgithubcomSophieAliceMTIntegrationtree95d0e0908cfa03e963b778e8ceced78a78ce826etargetblank95d0e09a">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Repository version:</strong>
+<a href="https://github.com/Sophie-Alice/MT_Integration/tree/95d0e0908cfa03e963b778e8ceced78a78ce826e" target="_blank">95d0e09</a>
+</a>
+</p>
+</div>
+<div
+id="strongRepositoryversionstrongahrefhttpsgithubcomSophieAliceMTIntegrationtree95d0e0908cfa03e963b778e8ceced78a78ce826etargetblank95d0e09a"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>
+Great! You are using Git for version control. Tracking code development
+and connecting the code version to the results is critical for
+reproducibility.
+</p>
+<p>
+The results in this page were generated with repository version
+<a href="https://github.com/Sophie-Alice/MT_Integration/tree/95d0e0908cfa03e963b778e8ceced78a78ce826e" target="_blank">95d0e09</a>.
+See the <em>Past versions</em> tab to see a history of the changes made
+to the R Markdown and HTML files.
+</p>
+<p>
+Note that you need to be careful to ensure that all relevant files for
+the analysis have been committed to Git prior to generating the results
+(you can use <code>wflow_publish</code> or
+<code>wflow_git_commit</code>). workflowr only checks the R Markdown
+file, but you know if there are other scripts or data files that it
+depends on. Below is the status of the Git repository when the results
+were generated:
+</p>
+<pre><code>
+Ignored files:
+    Ignored:    .Rhistory
+    Ignored:    .Rproj.user/
+
+Untracked files:
+    Untracked:  analysis/CI_Symphony_integration.Rmd
+    Untracked:  analysis/Integration3.Rmd
+    Untracked:  analysis/core
+
+</code></pre>
+<p>
+Note that any generated files, e.g. HTML, png, CSS, etc., are not
+included in this status report because it is ok for generated content to
+have uncommitted changes.
+</p>
+</div>
+</div>
+</div>
+</div>
+<hr>
+</div>
+<div id="versions" class="tab-pane fade">
+<p>
+These are the previous versions of the repository in which changes were
+made to the R Markdown
+(<code>analysis/Kuppe_Symphony_References.Rmd</code>) and HTML
+(<code>docs/Kuppe_Symphony_References.html</code>) files. If you’ve
+configured a remote Git repository (see <code>?wflow_git_remote</code>),
+click on the hyperlinks in the table below to view the files as they
+were in that past version.
+</p>
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+File
+</th>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+<th>
+Message
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+Rmd
+</td>
+<td>
+<a href="https://github.com/Sophie-Alice/MT_Integration/blob/95d0e0908cfa03e963b778e8ceced78a78ce826e/analysis/Kuppe_Symphony_References.Rmd" target="_blank">95d0e09</a>
+</td>
+<td>
+Sophie
+</td>
+<td>
+2026-12-08
+</td>
+<td>
+Kuppe reference and Symphony mapping reports; outputs moved outside the
+project
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr>
+</div>
+</div>
+</div>
+<div id="aim-and-design" class="section level1">
+<h1>1. Aim and design</h1>
+<div id="why-a-new-reference-is-needed" class="section level2">
+<h2>1.1. Why a new reference is needed</h2>
+<p>The RNA references built in
+<code>Kuppe_Tissue_Reference_Checkpoint1.Rmd</code> (section 12) used a
+PCA and UMAP fitted on log-normalized expression without any correction
+between patients. Coloured by patient, that embedding split the
+cardiomyocytes into one island per heart. A microtissue nucleus mapped
+into such a space is matched partly to individual hearts rather than to
+a cell type. The published Kuppe UMAP looked different because the
+authors corrected their embedding with Harmony before computing it.</p>
+</div>
+<div id="why-symphony" class="section level2">
+<h2>1.2. Why Symphony</h2>
+<p>Harmony corrects each nucleus individually, so its correction cannot
+simply be reapplied to new cells. Symphony (Kang et al., 2021) solves
+this. It runs Harmony on the reference and stores everything needed to
+place new nuclei into the corrected space: the gene means and standard
+deviations used for scaling, the PCA gene loadings, the Harmony cluster
+centroids with their correction terms, and a UMAP model. A query is then
+scaled with the reference statistics, projected with the reference
+loadings, assigned softly to the reference clusters and corrected with
+the stored terms. The reference itself is not changed by mapping.</p>
+</div>
+<div id="which-variation-is-removed" class="section level2">
+<h2>1.3. Which variation is removed</h2>
+<p>In Kuppe et al., a patient contributed several samples, each from one
+tissue zone (control, remote, border, ischemic or fibrotic). Sample is
+therefore nested within patient, and correcting for sample also mixes
+the zones of one heart. The authors corrected for patient, sample and
+processing batch; the batch label is not part of the H5AD used here.</p>
+<table>
+<colgroup>
+<col width="25%" />
+<col width="25%" />
+<col width="25%" />
+<col width="25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Reference</th>
+<th align="left">Nuclei</th>
+<th align="left">Harmony covariates</th>
+<th align="left">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left"><code>AllCellTypes_patient</code></td>
+<td align="left">All broad cell types</td>
+<td align="left">patient</td>
+<td align="left">Primary reference for broad mapping</td>
+</tr>
+<tr class="even">
+<td align="left"><code>AllCellTypes_patient_sample</code></td>
+<td align="left">All broad cell types</td>
+<td align="left">patient, sample</td>
+<td align="left">Sensitivity reference, closest to the published
+setting</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>FB_patient</code></td>
+<td align="left">Fibroblasts</td>
+<td align="left">patient</td>
+<td align="left">Fibroblast states</td>
+</tr>
+<tr class="even">
+<td align="left"><code>CM_patient</code></td>
+<td align="left">Cardiomyocytes</td>
+<td align="left">patient</td>
+<td align="left">Cardiomyocyte states</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>MY_patient</code></td>
+<td align="left">Myeloid cells</td>
+<td align="left">patient</td>
+<td align="left">Myeloid states</td>
+</tr>
+</tbody>
+</table>
+<p>The lineage references are corrected for patient only, so that
+zone-associated states such as damaged cardiomyocytes, myofibroblasts or
+SPP1 macrophages are not mixed away. Harmony changes only the embedding;
+expression values are never altered.</p>
+</div>
+<div id="what-is-reused-unchanged" class="section level2">
+<h2>1.4. What is reused unchanged</h2>
+<p>All five references start from
+<code>Kuppe_AllCellTypes_RNA_reference.rds</code>, whose expression was
+log-normalized with Seurat <code>NormalizeData</code> (LogNormalize,
+scale factor 10,000). Symphony maps query nuclei from log-normalized
+expression, so the microtissue nuclei will be normalized the same way.
+Every nucleus is retained, and the published broad labels and verified
+state labels are carried through unchanged.</p>
+</div>
+<div id="packages-and-functions-used" class="section level2">
+<h2>1.5. Packages and functions used</h2>
+<table>
+<colgroup>
+<col width="50%" />
+<col width="50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Step</th>
+<th align="left">Package and function</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Variable genes within patients</td>
+<td align="left">Seurat <code>FindVariableFeatures</code> (vst) per
+patient, then <code>SelectIntegrationFeatures</code></td>
+</tr>
+<tr class="even">
+<td align="left">Scaling and PCA</td>
+<td align="left">Seurat <code>ScaleData</code>, <code>RunPCA</code></td>
+</tr>
+<tr class="odd">
+<td align="left"></td>
+<td align="left"></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="setup" class="section level1">
+<h1>2. Setup</h1>
+<div id="packages-colours-and-plotting-theme" class="section level2">
+<h2>2.1. Packages, colours and plotting theme</h2>
+<p>Packages must be installed in the project’s renv library: harmony and
+symphony are required in addition to the packages of the other reports.
+Evaluation is sequential, as in the other project reports. The CM, FB
+and MY colours and the published state colours are those used in the
+earlier reports. Endothelial cells keep their colour as a broad cell
+type of the all-cell-type references.</p>
+<pre class="r"><code>required_packages &lt;- c(
+  &quot;workflowr&quot;, &quot;here&quot;, &quot;Seurat&quot;, &quot;SeuratObject&quot;, &quot;Matrix&quot;, &quot;harmony&quot;,
+  &quot;symphony&quot;, &quot;uwot&quot;, &quot;class&quot;, &quot;RhpcBLASctl&quot;, &quot;future&quot;, &quot;ggplot2&quot;, &quot;ggrepel&quot;,
+  &quot;scales&quot;, &quot;knitr&quot;, &quot;digest&quot;
+)
+missing_packages &lt;- required_packages[
+  !vapply(required_packages, requireNamespace, logical(1), quietly = TRUE)
+]
+if (length(missing_packages)) {
+  stop(&quot;Install missing packages before knitting: &quot;,
+       paste(missing_packages, collapse = &quot;, &quot;))
+}
+if (utils::packageVersion(&quot;harmony&quot;) &lt; &quot;1.0.0&quot;) {
+  stop(&quot;This report uses the Harmony &gt;= 1.0 interface (RunHarmony with return_object).&quot;)
+}
+if (utils::packageVersion(&quot;Seurat&quot;) &lt; &quot;5.0.0&quot;) stop(&quot;Seurat 5 or newer is required.&quot;)
+suppressPackageStartupMessages({
+  library(Seurat)
+  library(SeuratObject)
+  library(Matrix)
+  library(ggplot2)
+})
+analysis_seed &lt;- 123L
+set.seed(analysis_seed)
+# Sequential evaluation, as in the other project reports. The size limit is
+# lifted because nothing is copied to parallel workers in sequential mode.
+future::plan(&quot;sequential&quot;)
+options(future.globals.maxSize = Inf)
+
+lineage_labels &lt;- c(FB = &quot;Fibroblast&quot;, CM = &quot;Cardiomyocyte&quot;, MY = &quot;Myeloid&quot;)
+lineage_names &lt;- c(FB = &quot;Fibroblasts&quot;, CM = &quot;Cardiomyocytes&quot;, MY = &quot;Myeloid cells&quot;)
+
+# Broad reference cell types: lineage colours as in the other project reports.
+celltype_color_rules &lt;- c(
+  &quot;^cardiomyocyte&quot; = &quot;#8073AC&quot;, &quot;^fibroblast&quot; = &quot;#DDAA33&quot;,
+  &quot;^endothel&quot; = &quot;#44AA99&quot;, &quot;pericyte&quot; = &quot;#EE7733&quot;,
+  &quot;smc|smooth&quot; = &quot;#CC3311&quot;, &quot;cycling&quot; = &quot;#33BBEE&quot;,
+  &quot;myeloid&quot; = &quot;#882255&quot;, &quot;lymphoid&quot; = &quot;#332288&quot;, &quot;^mast&quot; = &quot;#999933&quot;,
+  &quot;adipocyte&quot; = &quot;#E8A09A&quot;, &quot;neur&quot; = &quot;#117733&quot;
+)
+colors_for_labels &lt;- function(labels, rules) {
+  out &lt;- setNames(rep(NA_character_, length(labels)), labels)
+  for (pattern in names(rules)) {
+    hit &lt;- is.na(out) &amp; grepl(pattern, labels, ignore.case = TRUE)
+    out[hit] &lt;- rules[[pattern]]
+  }
+  extra &lt;- is.na(out) | duplicated(out)
+  if (any(extra)) out[extra] &lt;- grDevices::hcl.colors(sum(extra), &quot;Dark 3&quot;)
+  out
+}
+
+# Published state colours, as in Kuppe_Tissue_Reference_Checkpoint1.Rmd.
+state_colors &lt;- c(
+  Fib_0 = &quot;#DDAA33&quot;, Myofib = &quot;#CC79A7&quot;, Fib_SCARA5 = &quot;#66A61E&quot;, Fib_3 = &quot;#7570B3&quot;,
+  healthy_CM = &quot;#1B9E77&quot;, intermediate_CM = &quot;#E6AB02&quot;, damaged_CM = &quot;#D95F02&quot;,
+  vCM_3 = &quot;#7570B3&quot;, vCM_4 = &quot;#E7298A&quot;,
+  LYVE_FOLR_Macrophages = &quot;#44AA99&quot;, LYVE_PLTP_Macrophages = &quot;#117733&quot;,
+  CCL18_Macrophages = &quot;#DDCC77&quot;, SPP1_Macrophages = &quot;#CC6677&quot;, Monocytes = &quot;#332288&quot;,
+  &quot;[unannotated]&quot; = &quot;#BDBDBD&quot;
+)
+
+# Tissue zones (major_labl): control, remote, border, ischemic, fibrotic.
+zone_levels &lt;- c(&quot;CTRL&quot;, &quot;RZ&quot;, &quot;BZ&quot;, &quot;IZ&quot;, &quot;FZ&quot;)
+zone_colors &lt;- c(CTRL = &quot;#009E73&quot;, RZ = &quot;#56B4E9&quot;, BZ = &quot;#E69F00&quot;,
+                 IZ = &quot;#D55E00&quot;, FZ = &quot;#7B3294&quot;)
+zone_labels &lt;- c(CTRL = &quot;Control&quot;, RZ = &quot;Remote zone&quot;, BZ = &quot;Border zone&quot;,
+                 IZ = &quot;Ischemic zone&quot;, FZ = &quot;Fibrotic zone&quot;)
+background_color &lt;- &quot;grey82&quot;
+
+paper_theme &lt;- function(base_size = 14) {
+  theme_classic(base_size = base_size, base_family = &quot;sans&quot;) +
+    theme(
+      plot.title = element_text(face = &quot;bold&quot;, size = base_size + 2,
+                                margin = margin(b = 6)),
+      plot.subtitle = element_text(size = base_size - 1, colour = &quot;grey30&quot;,
+                                   margin = margin(b = 8)),
+      plot.caption = element_text(size = base_size - 3, colour = &quot;grey40&quot;,
+                                  hjust = 0, margin = margin(t = 8)),
+      axis.title = element_text(size = base_size, colour = &quot;grey10&quot;),
+      axis.text = element_text(size = base_size - 1, colour = &quot;grey15&quot;),
+      strip.background = element_rect(fill = &quot;grey95&quot;, colour = NA),
+      strip.text = element_text(face = &quot;bold&quot;, size = base_size),
+      legend.title = element_text(face = &quot;bold&quot;, size = base_size - 1),
+      legend.text = element_text(size = base_size - 2),
+      legend.key = element_blank(),
+      panel.spacing = grid::unit(1, &quot;lines&quot;),
+      plot.margin = margin(10, 14, 10, 10)
+    )
+}
+theme_set(paper_theme())
+
+# Rotate the labels of all discrete x-axes (e.g. library names) by 45 degrees,
+# so they do not overlap. Numeric axes are not affected.
+scale_x_discrete &lt;- function(..., guide = ggplot2::guide_axis(angle = 45)) {
+  ggplot2::scale_x_discrete(..., guide = guide)
+}</code></pre>
+</div>
+<div id="paths-and-settings" class="section level2">
+<h2>2.2. Paths and settings</h2>
+<p>Paths are built from the project root returned by
+<code>here::here()</code>. Large outputs are written outside the
+workflowr project, to
+<code>MT_Integration/output/Kuppe_reference/Symphony_references/</code>,
+so that they are not part of the website repository. The input is the
+all-cell-type RNA reference written by
+<code>Kuppe_Tissue_Reference_Checkpoint1.Rmd</code> to
+<code>MT_Integration/output/Kuppe_reference/RNA_reference/</code>.</p>
+<p>The settings are package defaults where these exist and are explained
+where they are used: gene selection in section 4.1, PCA and Harmony in
+section 4.2, metrics in section 5.5 and validation in section 8. A
+reference is rebuilt only when its inputs, settings, building code or
+package versions change; set <code>force_rebuild &lt;- TRUE</code> to
+rebuild regardless.</p>
+<pre class="r"><code>project_dir &lt;- normalizePath(here::here(), mustWork = TRUE)
+if (!dir.exists(file.path(project_dir, &quot;analysis&quot;))) {
+  stop(&quot;Expected the workflowr project root containing analysis/. &quot;,
+       &quot;here::here() returned: &quot;, project_dir)
+}
+# Large outputs live outside the workflowr project, so they are not pushed to GitHub:
+# /home/sopwag/Gabi_Project_Setup/MT_Integration/output
+output_root &lt;- file.path(dirname(project_dir), &quot;output&quot;)
+dir.create(output_root, recursive = TRUE, showWarnings = FALSE)
+output_root &lt;- normalizePath(output_root, mustWork = TRUE)
+
+input_reference_rds &lt;- file.path(
+  output_root, &quot;Kuppe_reference&quot;, &quot;RNA_reference&quot;,
+  &quot;Kuppe_AllCellTypes_RNA_reference.rds&quot;
+)
+if (!file.exists(input_reference_rds) || dir.exists(input_reference_rds)) {
+  stop(&quot;Prepared RNA reference not found: &quot;, input_reference_rds,
+       &quot;. Knit Kuppe_Tissue_Reference_Checkpoint1.Rmd first.&quot;)
+}
+input_reference_rds &lt;- normalizePath(input_reference_rds, mustWork = TRUE)
+
+# Gene selection (section 4.1).
+n_features &lt;- 3000L                 # Genes used for PCA and mapping.
+n_features_per_patient &lt;- 2000L     # Variable genes ranked within each patient.
+min_nuclei_per_patient &lt;- 100L      # Patients with fewer nuclei do not vote.
+# PCA, Harmony and UMAP (section 4.2).
+n_pcs &lt;- 30L
+# Diversity penalty theta per reference (Harmony default 2). Raise it only for a
+# reference whose patients remain separated (section 4.2).
+harmony_theta &lt;- c(AllCellTypes_patient = 2, AllCellTypes_patient_sample = 2,
+                   FB_patient = 2, CM_patient = 2, MY_patient = 2)
+harmony_sigma &lt;- 0.1                # Soft-clustering width (default).
+harmony_clusters &lt;- 100L            # Harmony clusters (Symphony default K).
+harmony_max_iter &lt;- 20L             # Upper limit; Harmony stops early at convergence.
+n_cores &lt;- 4L                       # Threads for Harmony (reduced to what is available).
+umap_min_dist &lt;- 0.3
+# Integration metrics (section 5.5).
+metric_nuclei &lt;- 30000L             # Random subset for the metrics.
+mixing_k &lt;- 5L                      # MixingMetric defaults.
+mixing_max_k &lt;- 300L
+local_struct_neighbors &lt;- 100L      # LocalStruct default.
+local_struct_min_nuclei &lt;- 300L     # Patients with fewer subset nuclei are skipped.
+# Leave-one-patient-out validation (section 8).
+run_validation &lt;- TRUE
+validation_patient &lt;- NULL          # NULL: chosen automatically, see section 8.1.
+knn_k &lt;- 30L                        # Reference neighbours voting per query nucleus.
+uncertain_threshold &lt;- 0.5
+
+force_rebuild &lt;- FALSE
+rasterise_dense_points &lt;- TRUE
+export_results &lt;- TRUE
+
+# Harmony refuses more threads than OpenMP allows (e.g. the SLURM allocation).
+max_threads &lt;- suppressWarnings(as.integer(RhpcBLASctl::omp_get_max_threads()))
+n_cores &lt;- if (is.na(max_threads) || max_threads &lt; 1L) 1L else min(n_cores, max_threads)
+
+stopifnot(n_features &lt;= 10000L, n_features_per_patient &gt;= 500L,
+          n_pcs &gt;= 5L, mixing_k &gt;= 1L, mixing_max_k &gt; mixing_k,
+          local_struct_min_nuclei &gt; local_struct_neighbors, knn_k &gt;= 1L,
+          uncertain_threshold &gt; 0, uncertain_threshold &lt; 1)
+
+output_dir &lt;- file.path(output_root, &quot;Kuppe_reference&quot;, &quot;Symphony_references&quot;)
+output_dirs &lt;- c(
+  references = output_dir,
+  figures = file.path(output_dir, &quot;figures&quot;),
+  tables = file.path(output_dir, &quot;tables&quot;),
+  provenance = file.path(output_dir, &quot;provenance&quot;)
+)
+for (directory in output_dirs) {
+  dir.create(directory, recursive = TRUE, showWarnings = FALSE)
+  if (!dir.exists(directory) || file.access(directory, 2) != 0L) {
+    stop(&quot;Output directory is not writable: &quot;, directory)
+  }
+}
+cat(&quot;Project root:&quot;, project_dir, &quot;\nOutput root:&quot;, output_root,
+    &quot;\nInput:&quot;, input_reference_rds, &quot;\nOutputs:&quot;, output_dir, &quot;\n&quot;)</code></pre>
+<pre><code>Project root: /home/sopwag/Gabi_Project_Setup/MT_Integration/Integration 
+Output root: /home/sopwag/Gabi_Project_Setup/MT_Integration/output 
+Input: /home/sopwag/Gabi_Project_Setup/MT_Integration/output/Kuppe_reference/RNA_reference/Kuppe_AllCellTypes_RNA_reference.rds 
+Outputs: /home/sopwag/Gabi_Project_Setup/MT_Integration/output/Kuppe_reference/Symphony_references </code></pre>
+</div>
+<div id="display-and-export-helpers" class="section level2">
+<h2>2.3. Display and export helpers</h2>
+<p>Figures are written as 300-dpi PNGs and PDFs. In UMAP PDFs only the
+point layers are rasterised (via ggrastr) so that text stays vector;
+without ggrastr these figures are exported as PNG only.</p>
+<pre class="r"><code>use_raster &lt;- rasterise_dense_points &amp;&amp; requireNamespace(&quot;ggrastr&quot;, quietly = TRUE)
+dense_points &lt;- function(...) {
+  layer &lt;- ggplot2::geom_point(...)
+  if (use_raster) ggrastr::rasterise(layer, dpi = 300) else layer
+}
+fmt_n &lt;- function(x) scales::comma(as.numeric(x), accuracy = 1)
+show_table &lt;- function(x, page_length = 10L) {
+  x &lt;- as.data.frame(x)
+  if (!nrow(x)) return(knitr::asis_output(&quot;No entries.\n\n&quot;))
+  if (knitr::is_html_output() &amp;&amp; requireNamespace(&quot;DT&quot;, quietly = TRUE)) {
+    DT::datatable(x, rownames = FALSE, filter = &quot;top&quot;, escape = TRUE,
+                  options = list(pageLength = page_length, scrollX = TRUE,
+                                 autoWidth = TRUE))
+  } else {
+    knitr::kable(utils::head(x, 60L), row.names = FALSE, digits = 2)
+  }
+}
+save_table &lt;- function(x, filename) {
+  if (export_results) {
+    utils::write.csv(x, file.path(output_dirs[[&quot;tables&quot;]], filename),
+                     row.names = FALSE, na = &quot;&quot;, fileEncoding = &quot;UTF-8&quot;)
+  }
+  invisible(x)
+}
+save_figure &lt;- function(plot, stem, width, height, pdf = TRUE) {
+  if (export_results) {
+    ggplot2::ggsave(file.path(output_dirs[[&quot;figures&quot;]], paste0(stem, &quot;.png&quot;)),
+                    plot, width = width, height = height, units = &quot;in&quot;,
+                    dpi = 300, bg = &quot;white&quot;, limitsize = FALSE)
+    if (pdf) {
+      ggplot2::ggsave(file.path(output_dirs[[&quot;figures&quot;]], paste0(stem, &quot;.pdf&quot;)),
+                      plot, width = width, height = height, units = &quot;in&quot;,
+                      device = grDevices::pdf, useDingbats = FALSE,
+                      bg = &quot;white&quot;, limitsize = FALSE)
+    }
+  }
+  invisible(plot)
+}
+# Label each group at its member closest to the group median.
+label_positions &lt;- function(d, group, x = &quot;UMAP_1&quot;, y = &quot;UMAP_2&quot;) {
+  pieces &lt;- lapply(split(d, d[[group]], drop = TRUE), function(z) {
+    i &lt;- which.min((z[[x]] - stats::median(z[[x]]))^2 +
+                     (z[[y]] - stats::median(z[[y]]))^2)
+    data.frame(label = as.character(z[[group]][1]),
+               UMAP_1 = z[[x]][i], UMAP_2 = z[[y]][i])
+  })
+  do.call(rbind, pieces)
+}
+cat(&quot;Rasterised PDF points:&quot;, use_raster, &quot;\n&quot;)</code></pre>
+<pre><code>Rasterised PDF points: TRUE </code></pre>
+</div>
+<div id="reference-building-functions" class="section level2">
+<h2>2.4. Reference-building functions</h2>
+<p>These functions call the package functions listed in section 1.5 in a
+fixed order. Their code is part of the signature that decides whether a
+saved reference can be reused.</p>
+<pre class="r"><code>reference_metadata_columns &lt;- c(&quot;nucleus_id&quot;, &quot;celltype&quot;, &quot;patient&quot;, &quot;sample&quot;,
+                                &quot;region&quot;, &quot;study_group&quot;, &quot;state&quot;)
+
+# Seurat: vst variable genes within each patient, combined with
+# SelectIntegrationFeatures (genes variable in the most patients first).
+select_features_within_patients &lt;- function(object) {
+  patient &lt;- object$patient
+  patient_n &lt;- table(patient)
+  voting &lt;- names(patient_n)[patient_n &gt;= min_nuclei_per_patient]
+  if (length(voting) &lt; 2L) {
+    stop(&quot;Fewer than two patients have at least &quot;, min_nuclei_per_patient, &quot; nuclei.&quot;)
+  }
+  counts &lt;- LayerData(object, assay = &quot;RNA&quot;, layer = &quot;counts&quot;)
+  per_patient &lt;- lapply(voting, function(p) {
+    FindVariableFeatures(
+      CreateSeuratObject(counts = counts[, patient == p, drop = FALSE]),
+      selection.method = &quot;vst&quot;, nfeatures = n_features_per_patient, verbose = FALSE
+    )
+  })
+  features &lt;- SelectIntegrationFeatures(object.list = per_patient,
+                                        nfeatures = n_features, verbose = FALSE)
+  list(features = features, patients_voting = voting,
+       patients_not_voting = setdiff(names(patient_n), voting))
+}
+
+# Seurat MixingMetric (patient and sample) and LocalStruct (patient), in the
+# uncorrected PCA and in the Harmony embedding, on a random subset of nuclei.
+integration_metrics &lt;- function(object, harmony_embeddings, label_column) {
+  set.seed(analysis_seed)
+  cells &lt;- if (ncol(object) &gt; metric_nuclei) sample(colnames(object), metric_nuclei) else
+    colnames(object)
+  subset_object &lt;- subset(object, cells = cells)
+  subset_object[[&quot;harmony&quot;]] &lt;- CreateDimReducObject(
+    embeddings = harmony_embeddings[colnames(subset_object), , drop = FALSE],
+    key = &quot;harmony_&quot;, assay = &quot;RNA&quot;
+  )
+  dims &lt;- seq_len(n_pcs)
+  mixing &lt;- function(group, reduction) {
+    MixingMetric(subset_object, grouping.var = group, reduction = reduction, dims = dims,
+                 k = mixing_k, max.k = mixing_max_k, verbose = FALSE)
+  }
+  out &lt;- data.frame(
+    nucleus_id = colnames(subset_object),
+    label = as.character(subset_object[[label_column, drop = TRUE]]),
+    patient = as.character(subset_object$patient),
+    patient_mixing_uncorrected = mixing(&quot;patient&quot;, &quot;pca&quot;),
+    patient_mixing_corrected = mixing(&quot;patient&quot;, &quot;harmony&quot;),
+    sample_mixing_uncorrected = mixing(&quot;sample&quot;, &quot;pca&quot;),
+    sample_mixing_corrected = mixing(&quot;sample&quot;, &quot;harmony&quot;),
+    local_structure_uncorrected = NA_real_,
+    local_structure_corrected = NA_real_,
+    stringsAsFactors = FALSE
+  )
+  patient_n &lt;- table(subset_object$patient)
+  eligible &lt;- names(patient_n)[patient_n &gt;= local_struct_min_nuclei]
+  if (length(eligible)) {
+    local_object &lt;- subset(subset_object,
+                           cells = colnames(subset_object)[subset_object$patient %in% eligible])
+    for (space in c(&quot;uncorrected&quot;, &quot;corrected&quot;)) {
+      values &lt;- LocalStruct(local_object, grouping.var = &quot;patient&quot;,
+                            neighbors = local_struct_neighbors,
+                            reduction = if (space == &quot;uncorrected&quot;) &quot;pca&quot; else &quot;harmony&quot;,
+                            reduced.dims = dims, orig.dims = dims, verbose = FALSE)
+      for (p in names(values)) {
+        patient_cells &lt;- colnames(local_object)[local_object$patient == p]
+        if (length(values[[p]]) != length(patient_cells)) stop(&quot;Unexpected LocalStruct output.&quot;)
+        out[[paste0(&quot;local_structure_&quot;, space)]][match(patient_cells, out$nucleus_id)] &lt;- values[[p]]
+      }
+    }
+  }
+  out
+}
+
+# symphony 0.1.3 reads Harmony with getZorig()/getZcorr(), which harmony &gt;= 1.0
+# replaced by the fields Z_orig/Z_corr. Same Symphony function, accessors swapped,
+# evaluated in symphony&#39;s namespace so its internal helpers are found.
+make_symphony_builder &lt;- function() {
+  txt &lt;- deparse(symphony::buildReferenceFromHarmonyObj)
+  txt &lt;- gsub(&quot;harmony_obj$getZorig()&quot;, &quot;harmony_obj$Z_orig&quot;, txt, fixed = TRUE)
+  txt &lt;- gsub(&quot;harmony_obj$getZcorr()&quot;, &quot;harmony_obj$Z_corr&quot;, txt, fixed = TRUE)
+  if (any(grepl(&quot;harmony_obj\\$get&quot;, txt))) {
+    stop(&quot;Unpatched Harmony accessor: &quot;,
+         paste(grep(&quot;harmony_obj\\$get&quot;, txt, value = TRUE), collapse = &quot; | &quot;))
+  }
+  f &lt;- eval(parse(text = txt))
+  environment(f) &lt;- asNamespace(&quot;symphony&quot;)
+  f
+}
+
+buildReferenceFromHarmonyObj_h1 &lt;- make_symphony_builder()
+
+# Seurat scaling and PCA, Harmony, then Symphony compression and UMAP model.
+build_symphony_reference &lt;- function(object, covariates, label_column, theta,
+                                     uwot_path = NULL, do_umap = TRUE,
+                                     compute_metrics = TRUE) {
+  stopifnot(all(covariates %in% names(object[[]])),
+            all(reference_metadata_columns %in% names(object[[]])))
+  selection &lt;- select_features_within_patients(object)
+  object &lt;- ScaleData(object, features = selection$features, verbose = FALSE)
+  object &lt;- RunPCA(object, features = selection$features, npcs = n_pcs,
+                   seed.use = analysis_seed, verbose = FALSE)
+  loadings &lt;- Loadings(object, reduction = &quot;pca&quot;)
+  genes &lt;- rownames(loadings)
+
+  # Gene statistics that Symphony uses to scale query nuclei. The check below
+  # confirms that Symphony&#39;s scaling reproduces Seurat ScaleData exactly.
+  data_genes &lt;- LayerData(object, assay = &quot;RNA&quot;, layer = &quot;data&quot;)[genes, , drop = FALSE]
+  gene_means &lt;- Matrix::rowMeans(data_genes)
+  vargenes &lt;- data.frame(symbol = genes, mean = unname(gene_means),
+                         stddev = unname(symphony::rowSDs(data_genes, gene_means)),
+                         stringsAsFactors = FALSE)
+  set.seed(analysis_seed)
+  check_cells &lt;- sample(colnames(object), min(2000L, ncol(object)))
+  seurat_scaled &lt;- as.matrix(LayerData(object, assay = &quot;RNA&quot;,
+                                       layer = &quot;scale.data&quot;)[genes, check_cells])
+  symphony_scaled &lt;- symphony::scaleDataWithStats(data_genes[, check_cells, drop = FALSE],
+                                                  vargenes$mean, vargenes$stddev, 1)
+  scaling_difference &lt;- max(abs(seurat_scaled - symphony_scaled))
+  if (!is.finite(scaling_difference) || scaling_difference &gt; 1e-6) {
+    stop(&quot;Symphony scaling differs from Seurat ScaleData (max difference &quot;,
+         signif(scaling_difference, 3), &quot;).&quot;)
+  }
+  rm(data_genes, seurat_scaled, symphony_scaled)
+
+  metadata &lt;- object[[]][, reference_metadata_columns, drop = FALSE]
+  set.seed(analysis_seed)
+  harmony_object &lt;- harmony::RunHarmony(
+    data_mat = Embeddings(object, reduction = &quot;pca&quot;), meta_data = metadata,
+    vars_use = covariates, theta = rep(theta, length(covariates)),
+    sigma = harmony_sigma, nclust = harmony_clusters, max_iter = harmony_max_iter,
+    early_stop = TRUE, ncores = n_cores, return_object = TRUE, verbose = FALSE
+  )
+  reference &lt;- buildReferenceFromHarmonyObj_h1(
+    harmony_object, metadata, vargenes, loadings, verbose = FALSE,
+    do_umap = do_umap, save_uwot_path = if (do_umap) uwot_path else NULL,
+    umap_min_dist = umap_min_dist, seed = analysis_seed
+  )
+  if (!identical(dim(reference$Z_corr), c(n_pcs, ncol(object))) ||
+      any(!is.finite(reference$Z_corr))) {
+    stop(&quot;Harmony returned an unexpected corrected embedding.&quot;)
+  }
+  reference$feature_selection &lt;- selection
+  reference$pca_variance_explained &lt;- object[[&quot;pca&quot;]]@stdev^2 /
+    object[[&quot;pca&quot;]]@misc$total.variance
+  reference$scaling_check_max_difference &lt;- scaling_difference
+  if (compute_metrics) {
+    reference$integration_metrics &lt;- integration_metrics(
+      object, t(reference$Z_corr), label_column
+    )
+  }
+  reference
+}</code></pre>
+</div>
+</div>
+<div id="load-the-prepared-rna-reference" class="section level1">
+<h1>3. Load the prepared RNA reference</h1>
+<div id="expression-metadata-and-the-previous-embedding"
+class="section level2">
+<h2>3.1. Expression, metadata and the previous embedding</h2>
+<p>The prepared Seurat object is read once and kept in memory: its raw
+counts are used for gene selection, its log-normalized expression for
+scaling and for the validation query. The previous (uncorrected) UMAP
+coordinates are kept for the before/after comparison. The
+<code>donor</code> column of the prepared reference holds the Kuppe
+patient ID and is copied to a <code>patient</code> column.</p>
+<pre class="r"><code>input_info &lt;- file.info(input_reference_rds)
+rna_reference &lt;- readRDS(input_reference_rds)
+if (!inherits(rna_reference, &quot;Seurat&quot;)) stop(&quot;The input is not a Seurat object.&quot;)
+required_fields &lt;- c(&quot;nucleus_id&quot;, &quot;celltype&quot;, &quot;donor&quot;, &quot;sample&quot;, &quot;region&quot;, &quot;state&quot;)
+missing_fields &lt;- setdiff(required_fields, names(rna_reference[[]]))
+if (length(missing_fields)) stop(&quot;Missing metadata: &quot;, paste(missing_fields, collapse = &quot;, &quot;))
+build_record &lt;- rna_reference@misc$reference_build
+if (is.null(build_record) || !identical(build_record$normalization, &quot;LogNormalize&quot;) ||
+    !isTRUE(all.equal(as.numeric(build_record$scale_factor), 10000))) {
+  stop(&quot;Expected a reference log-normalized with scale factor 10,000.&quot;)
+}
+
+md &lt;- rna_reference[[]]
+if (!&quot;study_group&quot; %in% names(md)) rna_reference$study_group &lt;- NA_character_
+rna_reference$patient &lt;- as.character(md$donor)
+metadata_all &lt;- data.frame(
+  nucleus_id = colnames(rna_reference),
+  celltype = as.character(md$celltype),
+  patient = as.character(md$donor),
+  sample = as.character(md$sample),
+  region = as.character(md$region),
+  study_group = if (&quot;study_group&quot; %in% names(md)) as.character(md$study_group) else NA_character_,
+  state = as.character(md$state),
+  row.names = colnames(rna_reference),
+  stringsAsFactors = FALSE
+)
+previous_umap &lt;- NULL
+if (&quot;umap&quot; %in% Reductions(rna_reference)) {
+  coordinates &lt;- Embeddings(rna_reference, &quot;umap&quot;)
+  previous_umap &lt;- data.frame(nucleus_id = rownames(coordinates),
+                              UMAP_1 = coordinates[, 1], UMAP_2 = coordinates[, 2])
+}
+rm(md)
+invisible(gc())
+
+stopifnot(
+  identical(as.character(rna_reference$nucleus_id), colnames(rna_reference)),
+  !anyNA(metadata_all$celltype), !anyNA(metadata_all$patient),
+  !anyNA(metadata_all$sample), all(lineage_labels %in% metadata_all$celltype),
+  &quot;counts&quot; %in% Layers(rna_reference[[&quot;RNA&quot;]]), &quot;data&quot; %in% Layers(rna_reference[[&quot;RNA&quot;]])
+)
+
+celltype_levels &lt;- names(sort(table(metadata_all$celltype), decreasing = TRUE))
+celltype_levels &lt;- c(unname(lineage_labels), setdiff(celltype_levels, lineage_labels))
+celltype_colors &lt;- colors_for_labels(celltype_levels, celltype_color_rules)
+observed_zones &lt;- unique(metadata_all$region)
+if (!all(observed_zones %in% zone_levels)) {
+  extra_zones &lt;- setdiff(observed_zones, zone_levels)
+  zone_levels &lt;- c(zone_levels, extra_zones)
+  zone_colors &lt;- c(zone_colors, setNames(grDevices::hcl.colors(length(extra_zones), &quot;Set 2&quot;),
+                                         extra_zones))
+  zone_labels &lt;- c(zone_labels, setNames(extra_zones, extra_zones))
+}
+patient_levels &lt;- unique(metadata_all$patient)
+patient_levels &lt;- patient_levels[order(suppressWarnings(as.numeric(gsub(&quot;\\D&quot;, &quot;&quot;, patient_levels))),
+                                       patient_levels)]
+show_table(data.frame(
+  item = c(&quot;Nuclei&quot;, &quot;Genes&quot;, &quot;Patients&quot;, &quot;Samples&quot;, &quot;Broad cell types&quot;,
+           &quot;Nuclei with a verified state&quot;),
+  value = c(fmt_n(ncol(rna_reference)), fmt_n(nrow(rna_reference)), length(patient_levels),
+            length(unique(metadata_all$sample)), length(celltype_levels),
+            fmt_n(sum(!is.na(metadata_all$state))))
+))</code></pre>
+<div class="datatables html-widget html-fill-item" id="htmlwidget-9eceb20dc2a931752ae4" style="width:100%;height:auto;"></div>
+<script type="application/json" data-for="htmlwidget-9eceb20dc2a931752ae4">{"x":{"filter":"top","vertical":false,"filterHTML":"<tr>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n<\/tr>","data":[["Nuclei","Genes","Patients","Samples","Broad cell types","Nuclei with a verified state"],["191,795","28,380","20","29","11","95,333"]],"container":"<table class=\"display\">\n  <thead>\n    <tr>\n      <th>item<\/th>\n      <th>value<\/th>\n    <\/tr>\n  <\/thead>\n<\/table>","options":{"pageLength":10,"scrollX":true,"autoWidth":true,"columnDefs":[{"name":"item","targets":0},{"name":"value","targets":1}],"order":[],"orderClasses":false,"orderCellsTop":true},"selection":{"mode":"multiple","selected":null,"target":"row","selectable":null}},"evals":[],"jsHooks":[]}</script>
+</div>
+<div id="nuclei-per-patient" class="section level2">
+<h2>3.2. Nuclei per patient</h2>
+<p>Patients differ in size and composition, which is why gene selection
+is done within patients (section 4.1) and why patients with few nuclei
+of a lineage do not vote on that lineage’s genes.</p>
+<pre class="r"><code>patient_counts &lt;- as.data.frame(table(
+  patient = factor(metadata_all$patient, levels = rev(patient_levels)),
+  celltype = factor(metadata_all$celltype, levels = celltype_levels)
+), responseName = &quot;n_nuclei&quot;)
+p_patients &lt;- ggplot(patient_counts, aes(n_nuclei, patient, fill = celltype)) +
+  geom_col(width = 0.75) +
+  scale_fill_manual(values = celltype_colors, breaks = celltype_levels,
+                    name = &quot;Cell type&quot;) +
+  scale_x_continuous(labels = scales::label_comma(),
+                     expand = expansion(mult = c(0, 0.03))) +
+  labs(title = &quot;Reference nuclei per patient&quot;, x = &quot;Nuclei&quot;, y = &quot;Patient&quot;,
+       caption = &quot;Published broad cell types (cell_type_original).&quot;)
+print(p_patients)</code></pre>
+<p><img src="figure/Kuppe_Symphony_References.Rmd/nuclei-per-patient-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_figure(p_patients, &quot;01_Nuclei_per_patient&quot;, 11, 7.5)
+patient_zone &lt;- as.data.frame.matrix(table(metadata_all$patient, metadata_all$region))
+patient_zone &lt;- data.frame(patient = rownames(patient_zone), patient_zone,
+                           check.names = FALSE, row.names = NULL)
+patient_zone &lt;- patient_zone[match(patient_levels, patient_zone$patient), ]
+save_table(patient_counts, &quot;01_Nuclei_per_patient_and_celltype.csv&quot;)
+save_table(patient_zone, &quot;01_Nuclei_per_patient_and_zone.csv&quot;)
+show_table(patient_zone, page_length = 20L)</code></pre>
+<div class="datatables html-widget html-fill-item" id="htmlwidget-f30d7598595affc4f25a" style="width:100%;height:auto;"></div>
+<script type="application/json" data-for="htmlwidget-f30d7598595affc4f25a">{"x":{"filter":"top","vertical":false,"filterHTML":"<tr>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"integer\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n    <div style=\"display: none;position: absolute;width: 200px;opacity: 1\">\n      <div data-min=\"0\" data-max=\"10910\"><\/div>\n      <span style=\"float: left;\"><\/span>\n      <span style=\"float: right;\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"integer\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n    <div style=\"display: none;position: absolute;width: 200px;opacity: 1\">\n      <div data-min=\"0\" data-max=\"11416\"><\/div>\n      <span style=\"float: left;\"><\/span>\n      <span style=\"float: right;\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"integer\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n    <div style=\"display: none;position: absolute;width: 200px;opacity: 1\">\n      <div data-min=\"0\" data-max=\"9817\"><\/div>\n      <span style=\"float: left;\"><\/span>\n      <span style=\"float: right;\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"integer\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n    <div style=\"display: none;position: absolute;width: 200px;opacity: 1\">\n      <div data-min=\"0\" data-max=\"9865\"><\/div>\n      <span style=\"float: left;\"><\/span>\n      <span style=\"float: right;\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"integer\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n    <div style=\"display: none;position: absolute;width: 200px;opacity: 1\">\n      <div data-min=\"0\" data-max=\"14562\"><\/div>\n      <span style=\"float: left;\"><\/span>\n      <span style=\"float: right;\"><\/span>\n    <\/div>\n  <\/td>\n<\/tr>","data":[["P1","P2","P3","P4","P5","P6","P7","P8","P9","P10","P11","P12","P13","P14","P15","P16","P17","P18","P19","P20"],[0,10910,9301,0,0,0,0,0,0,0,0,6279,0,0,0,0,0,0,0,0],[11416,0,0,0,0,0,10682,10873,0,0,0,0,0,0,0,0,8692,0,0,0],[0,0,0,2619,9817,0,0,0,0,0,0,0,0,8567,0,0,0,5306,6140,3453],[0,1897,581,0,0,0,0,0,9865,6043,0,0,3654,0,9365,3073,0,0,0,0],[0,10399,10795,0,0,11250,0,0,14562,0,6256,0,0,0,0,0,0,0,0,0]],"container":"<table class=\"display\">\n  <thead>\n    <tr>\n      <th>patient<\/th>\n      <th>BZ<\/th>\n      <th>CTRL<\/th>\n      <th>FZ<\/th>\n      <th>IZ<\/th>\n      <th>RZ<\/th>\n    <\/tr>\n  <\/thead>\n<\/table>","options":{"pageLength":20,"scrollX":true,"autoWidth":true,"columnDefs":[{"className":"dt-right","targets":[1,2,3,4,5]},{"name":"patient","targets":0},{"name":"BZ","targets":1},{"name":"CTRL","targets":2},{"name":"FZ","targets":3},{"name":"IZ","targets":4},{"name":"RZ","targets":5}],"order":[],"orderClasses":false,"orderCellsTop":true,"lengthMenu":[10,20,25,50,100]},"selection":{"mode":"multiple","selected":null,"target":"row","selectable":null}},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+<div id="build-the-references" class="section level1">
+<h1>4. Build the references</h1>
+<div id="gene-selection-within-patients" class="section level2">
+<h2>4.1. Gene selection within patients</h2>
+<p>Genes that differ mainly between hearts would steer the PCA towards
+patient structure. Variable genes are therefore found within each
+patient with Seurat <code>FindVariableFeatures</code> (vst on raw
+counts, 2,000 genes per patient) and combined with
+<code>SelectIntegrationFeatures</code>, which keeps the 3,000 genes
+variable in the most patients and breaks ties by median rank. This is
+the feature selection of Seurat’s integration workflow. Patients with
+fewer than 100 nuclei in the reference being built do not
+contribute.</p>
+</div>
+<div id="scaling-pca-harmony-and-compression" class="section level2">
+<h2>4.2. Scaling, PCA, Harmony and compression</h2>
+<p>Seurat <code>ScaleData</code> centres and scales the selected genes
+across all reference nuclei (values clipped at 10), and
+<code>RunPCA</code> computes 30 components. The gene means and standard
+deviations are stored so that Symphony scales query nuclei in the same
+way; the build stops if Symphony’s scaling of a random set of 2,000
+reference nuclei differs from <code>ScaleData</code>.</p>
+<p>Harmony (<code>RunHarmony</code>) then corrects the 30 PCs for the
+covariates in section 1.3. Its settings are the package defaults where
+these exist: a diversity penalty theta of 2 per covariate, a
+soft-clustering width sigma of 0.1, and an automatically estimated ridge
+penalty lambda (the Harmony 2 default). The number of clusters is set to
+100, Symphony’s default, and Harmony stops early at convergence within
+at most 20 iterations.</p>
+<p>Theta controls how strongly Harmony favours clusters that contain
+nuclei from many patients. Where patient differences dominate a lineage,
+the default can leave patients separated; this was seen in a synthetic
+test, where it was resolved with theta 4. Theta is therefore set per
+reference in section 2.2. The build summary below reports patient mixing
+before and after correction for every reference. If a reference shows
+little change and its patient panels in sections 5 and 7 remain
+separated, raise theta for that reference only (for example to 3 or 4)
+and rebuild; the local-structure metric then shows whether the stronger
+correction costs within-patient structure.</p>
+<p>Symphony <code>buildReferenceFromHarmonyObj</code> finally stores the
+gene statistics, loadings, corrected embedding, cluster centroids and
+correction terms, and fits a UMAP on the corrected embedding with uwot
+(30 neighbours, cosine distance, minimum distance 0.3); the UMAP model
+is saved as a separate file.</p>
+</div>
+<div id="build-or-reuse-the-five-references" class="section level2">
+<h2>4.3. Build or reuse the five references</h2>
+<p>Each reference is saved as soon as it is built. Its UMAP model file
+sits next to it, and the reference stores the absolute path of that
+file; <strong>move both files together, and rebuild if the
+<code>MT_Integration/output/</code> folder moves</strong>. Expect the
+first build to take hours rather than minutes.</p>
+<pre class="r"><code>reference_plan &lt;- data.frame(
+  id = c(&quot;AllCellTypes_patient&quot;, &quot;AllCellTypes_patient_sample&quot;,
+         &quot;FB_patient&quot;, &quot;CM_patient&quot;, &quot;MY_patient&quot;),
+  lineage = c(NA, NA, lineage_labels[[&quot;FB&quot;]], lineage_labels[[&quot;CM&quot;]], lineage_labels[[&quot;MY&quot;]]),
+  covariates = c(&quot;patient&quot;, &quot;patient+sample&quot;, &quot;patient&quot;, &quot;patient&quot;, &quot;patient&quot;),
+  label_column = c(&quot;celltype&quot;, &quot;celltype&quot;, &quot;state&quot;, &quot;state&quot;, &quot;state&quot;),
+  role = c(&quot;Primary broad mapping&quot;, &quot;Sensitivity, closest to the published setting&quot;,
+           &quot;Fibroblast states&quot;, &quot;Cardiomyocyte states&quot;, &quot;Myeloid states&quot;),
+  stringsAsFactors = FALSE
+)
+stopifnot(setequal(names(harmony_theta), reference_plan$id), all(harmony_theta &gt; 0))
+build_settings &lt;- list(
+  n_features = n_features, n_features_per_patient = n_features_per_patient,
+  min_nuclei_per_patient = min_nuclei_per_patient, n_pcs = n_pcs,
+  harmony_sigma = harmony_sigma,
+  harmony_clusters = harmony_clusters, harmony_max_iter = harmony_max_iter,
+  umap_min_dist = umap_min_dist, metric_nuclei = metric_nuclei, mixing_k = mixing_k,
+  mixing_max_k = mixing_max_k, local_struct_neighbors = local_struct_neighbors,
+  local_struct_min_nuclei = local_struct_min_nuclei, seed = analysis_seed
+)
+package_versions &lt;- vapply(c(&quot;Seurat&quot;, &quot;SeuratObject&quot;, &quot;harmony&quot;, &quot;symphony&quot;, &quot;uwot&quot;, &quot;Matrix&quot;),
+                           function(p) as.character(utils::packageVersion(p)), character(1))
+building_code &lt;- lapply(list(select_features_within_patients, integration_metrics,
+                             build_symphony_reference), function(f) deparse(body(f)))
+
+reference_files &lt;- function(id) {
+  c(rds = file.path(output_dir, paste0(&quot;Kuppe_&quot;, id, &quot;_symphony_reference.rds&quot;)),
+    uwot = file.path(output_dir, paste0(&quot;Kuppe_&quot;, id, &quot;_uwot_model&quot;)))
+}
+reference_signature &lt;- function(id, nuclei, covariates, theta) {
+  digest::digest(list(
+    id = id, input = list(path = input_reference_rds, bytes = input_info$size,
+                          mtime = as.numeric(input_info$mtime)),
+    nuclei = digest::digest(nuclei), covariates = covariates, theta = theta,
+    settings = build_settings, code = building_code, versions = package_versions
+  ), algo = &quot;xxhash64&quot;)
+}
+
+references &lt;- list()
+build_log &lt;- list()
+for (i in seq_len(nrow(reference_plan))) {
+  plan &lt;- reference_plan[i, ]
+  keep &lt;- if (is.na(plan$lineage)) rep(TRUE, nrow(metadata_all)) else
+    metadata_all$celltype == plan$lineage
+  nuclei &lt;- metadata_all$nucleus_id[keep]
+  covariates &lt;- strsplit(plan$covariates, &quot;+&quot;, fixed = TRUE)[[1]]
+  files &lt;- reference_files(plan$id)
+  theta &lt;- harmony_theta[[plan$id]]
+  signature &lt;- reference_signature(plan$id, nuclei, covariates, theta)
+  reference &lt;- NULL
+  if (!force_rebuild &amp;&amp; all(file.exists(files))) {
+    old &lt;- tryCatch(readRDS(files[[&quot;rds&quot;]]), error = function(e) NULL)
+    if (!is.null(old) &amp;&amp; identical(old$build_info$signature, signature) &amp;&amp;
+        identical(old$save_uwot_path, files[[&quot;uwot&quot;]])) {
+      reference &lt;- old
+    }
+    rm(old)
+  }
+  status &lt;- &quot;Reused&quot;
+  if (is.null(reference)) {
+    status &lt;- &quot;Built&quot;
+    start &lt;- Sys.time()
+    object &lt;- if (all(keep)) rna_reference else subset(rna_reference, cells = nuclei)
+    reference &lt;- build_symphony_reference(object, covariates, plan$label_column, theta,
+                                          uwot_path = files[[&quot;uwot&quot;]])
+    rm(object)
+    reference$build_info &lt;- list(
+      id = plan$id, lineage = plan$lineage, covariates = covariates, harmony_theta = theta,
+      signature = signature, created = Sys.time(),
+      runtime_minutes = as.numeric(difftime(Sys.time(), start, units = &quot;mins&quot;)),
+      source = input_reference_rds,
+      normalization = &quot;Seurat NormalizeData, LogNormalize, scale factor 10000&quot;,
+      settings = build_settings, versions = package_versions,
+      knn_k_recommended = knn_k
+    )
+    temporary &lt;- tempfile(pattern = &quot;.symphony_&quot;, tmpdir = output_dir, fileext = &quot;.rds&quot;)
+    saveRDS(reference, temporary, compress = &quot;gzip&quot;)
+    if (!file.rename(temporary, files[[&quot;rds&quot;]])) {
+      unlink(temporary)
+      stop(&quot;Could not save &quot;, files[[&quot;rds&quot;]])
+    }
+  }
+  references[[plan$id]] &lt;- reference
+  build_log[[plan$id]] &lt;- data.frame(
+    reference = plan$id, status = status, covariates = plan$covariates, theta = theta,
+    nuclei = ncol(reference$Z_corr), genes = nrow(reference$vargenes),
+    patients_voting = length(reference$feature_selection$patients_voting),
+    patients_not_voting = paste(reference$feature_selection$patients_not_voting,
+                                collapse = &quot;, &quot;),
+    variance_explained_30PCs_percent = round(100 * sum(reference$pca_variance_explained), 1),
+    patient_mixing_uncorrected = stats::median(reference$integration_metrics$patient_mixing_uncorrected),
+    patient_mixing_corrected = stats::median(reference$integration_metrics$patient_mixing_corrected),
+    scaling_check_max_difference = signif(reference$scaling_check_max_difference, 2),
+    runtime_minutes = round(reference$build_info$runtime_minutes, 1),
+    stringsAsFactors = FALSE
+  )
+  rm(reference)
+  invisible(gc())
+}
+build_log &lt;- do.call(rbind, build_log)
+rownames(build_log) &lt;- NULL
+show_table(build_log)</code></pre>
+<div class="datatables html-widget html-fill-item" id="htmlwidget-b85bf888dc62471906a9" style="width:100%;height:auto;"></div>
+<script type="application/json" data-for="htmlwidget-b85bf888dc62471906a9">{"x":{"filter":"top","vertical":false,"filterHTML":"<tr>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\" disabled=\"\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"number\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\" disabled=\"\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n    <div style=\"display: none;position: absolute;width: 200px;opacity: 1\">\n      <div data-min=\"0\" data-max=\"1\"><\/div>\n      <span style=\"float: left;\"><\/span>\n      <span style=\"float: right;\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"integer\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n    <div style=\"display: none;position: absolute;width: 200px;opacity: 1\">\n      <div data-min=\"21082\" data-max=\"191795\"><\/div>\n      <span style=\"float: left;\"><\/span>\n      <span style=\"float: right;\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"integer\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\" disabled=\"\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n    <div style=\"display: none;position: absolute;width: 200px;opacity: 1\">\n      <div data-min=\"0\" data-max=\"1\"><\/div>\n      <span style=\"float: left;\"><\/span>\n      <span style=\"float: right;\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"integer\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n    <div style=\"display: none;position: absolute;width: 200px;opacity: 1\">\n      <div data-min=\"17\" data-max=\"20\"><\/div>\n      <span style=\"float: left;\"><\/span>\n      <span style=\"float: right;\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"number\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n    <div style=\"display: none;position: absolute;width: 200px;opacity: 1\">\n      <div data-min=\"7.2\" data-max=\"19.7\" data-scale=\"1\"><\/div>\n      <span style=\"float: left;\"><\/span>\n      <span style=\"float: right;\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"number\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\" disabled=\"\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n    <div style=\"display: none;position: absolute;width: 200px;opacity: 1\">\n      <div data-min=\"0\" data-max=\"1\"><\/div>\n      <span style=\"float: left;\"><\/span>\n      <span style=\"float: right;\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"number\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n    <div style=\"display: none;position: absolute;width: 200px;opacity: 1\">\n      <div data-min=\"139.5\" data-max=\"206\" data-scale=\"1\"><\/div>\n      <span style=\"float: left;\"><\/span>\n      <span style=\"float: right;\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"number\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n    <div style=\"display: none;position: absolute;width: 200px;opacity: 1\">\n      <div data-min=\"1e-15\" data-max=\"2e-15\" data-scale=\"15\"><\/div>\n      <span style=\"float: left;\"><\/span>\n      <span style=\"float: right;\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"number\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n    <div style=\"display: none;position: absolute;width: 200px;opacity: 1\">\n      <div data-min=\"3.6\" data-max=\"10.3\" data-scale=\"1\"><\/div>\n      <span style=\"float: left;\"><\/span>\n      <span style=\"float: right;\"><\/span>\n    <\/div>\n  <\/td>\n<\/tr>","data":[["AllCellTypes_patient","AllCellTypes_patient_sample","FB_patient","CM_patient","MY_patient"],["Reused","Reused","Reused","Reused","Reused"],["patient","patient+sample","patient","patient","patient"],[2,2,2,2,2],[191795,191795,47309,64510,21082],[3000,3000,3000,3000,3000],[20,20,20,17,19],["","","","P13, P16, P4","P4"],[19.7,19.7,8.199999999999999,12.9,7.2],[300,300,300,300,300],[141,139.5,144,206,174.5],[1.8e-15,1.8e-15,1.8e-15,1.8e-15,1.8e-15],[10.3,9.800000000000001,7,6.8,3.6]],"container":"<table class=\"display\">\n  <thead>\n    <tr>\n      <th>reference<\/th>\n      <th>status<\/th>\n      <th>covariates<\/th>\n      <th>theta<\/th>\n      <th>nuclei<\/th>\n      <th>genes<\/th>\n      <th>patients_voting<\/th>\n      <th>patients_not_voting<\/th>\n      <th>variance_explained_30PCs_percent<\/th>\n      <th>patient_mixing_uncorrected<\/th>\n      <th>patient_mixing_corrected<\/th>\n      <th>scaling_check_max_difference<\/th>\n      <th>runtime_minutes<\/th>\n    <\/tr>\n  <\/thead>\n<\/table>","options":{"pageLength":10,"scrollX":true,"autoWidth":true,"columnDefs":[{"className":"dt-right","targets":[3,4,5,6,8,9,10,11,12]},{"name":"reference","targets":0},{"name":"status","targets":1},{"name":"covariates","targets":2},{"name":"theta","targets":3},{"name":"nuclei","targets":4},{"name":"genes","targets":5},{"name":"patients_voting","targets":6},{"name":"patients_not_voting","targets":7},{"name":"variance_explained_30PCs_percent","targets":8},{"name":"patient_mixing_uncorrected","targets":9},{"name":"patient_mixing_corrected","targets":10},{"name":"scaling_check_max_difference","targets":11},{"name":"runtime_minutes","targets":12}],"order":[],"orderClasses":false,"orderCellsTop":true},"selection":{"mode":"multiple","selected":null,"target":"row","selectable":null}},"evals":[],"jsHooks":[]}</script>
+<pre class="r"><code>save_table(build_log, &quot;02_Reference_build_summary.csv&quot;)</code></pre>
+</div>
+</div>
+<div id="all-cell-type-reference-corrected-for-patient"
+class="section level1">
+<h1>5. All-cell-type reference corrected for patient</h1>
+<pre class="r"><code>reference_umap_data &lt;- function(reference) {
+  md &lt;- reference$meta_data
+  data.frame(md, UMAP_1 = reference$umap$embedding[, 1],
+             UMAP_2 = reference$umap$embedding[, 2], stringsAsFactors = FALSE)
+}
+primary &lt;- references[[&quot;AllCellTypes_patient&quot;]]
+primary_umap &lt;- reference_umap_data(primary)
+set.seed(analysis_seed)
+primary_umap &lt;- primary_umap[sample.int(nrow(primary_umap)), , drop = FALSE]</code></pre>
+<div id="before-and-after-correction-coloured-by-patient"
+class="section level2">
+<h2>5.1. Before and after correction, coloured by patient</h2>
+<p>The left panel shows the previous reference embedding (no
+correction); the right panel shows the new Harmony-corrected embedding.
+Patients should now overlap within each cell type, while different cell
+types stay apart.</p>
+<pre class="r"><code>if (is.null(previous_umap)) {
+  cat(&quot;The prepared reference has no previous UMAP; this comparison is skipped.\n&quot;)
+} else {
+  before &lt;- merge(previous_umap, metadata_all[, c(&quot;nucleus_id&quot;, &quot;patient&quot;)], by = &quot;nucleus_id&quot;)
+  before$panel &lt;- &quot;Before: uncorrected PCA&quot;
+  after &lt;- primary_umap[, c(&quot;nucleus_id&quot;, &quot;UMAP_1&quot;, &quot;UMAP_2&quot;, &quot;patient&quot;)]
+  after$panel &lt;- &quot;After: Harmony across patients&quot;
+  both &lt;- rbind(before[, names(after)], after)
+  set.seed(analysis_seed)
+  both &lt;- both[sample.int(nrow(both)), , drop = FALSE]
+  both$panel &lt;- factor(both$panel, levels = c(&quot;Before: uncorrected PCA&quot;,
+                                              &quot;After: Harmony across patients&quot;))
+  both$patient &lt;- factor(both$patient, levels = patient_levels)
+  p_before_after &lt;- ggplot(both, aes(UMAP_1, UMAP_2, colour = patient)) +
+    dense_points(size = 0.12, alpha = 0.6, shape = 16, stroke = 0) +
+    facet_wrap(~ panel, nrow = 1, scales = &quot;free&quot;) +
+    guides(colour = guide_legend(ncol = 2, override.aes = list(size = 3.5, alpha = 1))) +
+    labs(title = &quot;Reference embedding before and after patient correction&quot;,
+         x = &quot;UMAP 1&quot;, y = &quot;UMAP 2&quot;, colour = &quot;Patient&quot;,
+         caption = &quot;Each embedding has its own coordinates; compare structure, not axis values.&quot;) +
+    theme(aspect.ratio = 1)
+  print(p_before_after)
+  save_figure(p_before_after, &quot;03_AllCellTypes_before_after_patient&quot;, 15, 7, pdf = use_raster)
+}</code></pre>
+<p><img src="figure/Kuppe_Symphony_References.Rmd/before-after-patient-1.png" width="100%" style="display: block; margin: auto;" /></p>
+</div>
+<div id="cell-types-in-the-corrected-reference" class="section level2">
+<h2>5.2. Cell types in the corrected reference</h2>
+<p>This is the embedding onto which microtissue nuclei will be
+projected.</p>
+<pre class="r"><code>plot_labelled_umap &lt;- function(d, colour_column, levels, colors, title, legend_title,
+                               labels = TRUE, caption = NULL) {
+  d[[colour_column]] &lt;- factor(d[[colour_column]], levels = levels)
+  counts &lt;- table(d[[colour_column]])
+  legend &lt;- setNames(paste0(levels, &quot; (n = &quot;, fmt_n(counts[levels]), &quot;)&quot;), levels)
+  p &lt;- ggplot(d, aes(UMAP_1, UMAP_2, colour = .data[[colour_column]])) +
+    dense_points(size = 0.15, alpha = 0.6, shape = 16, stroke = 0) +
+    scale_colour_manual(values = colors[levels], breaks = levels, labels = legend,
+                        drop = FALSE) +
+    guides(colour = guide_legend(override.aes = list(size = 4, alpha = 1), ncol = 1)) +
+    coord_equal() +
+    labs(title = title, x = &quot;UMAP 1&quot;, y = &quot;UMAP 2&quot;, colour = legend_title,
+         caption = caption)
+  if (labels) {
+    centres &lt;- label_positions(d[!is.na(d[[colour_column]]) &amp;
+                                   d[[colour_column]] != &quot;[unannotated]&quot;, ], colour_column)
+    p &lt;- p + ggrepel::geom_label_repel(
+      data = centres, aes(UMAP_1, UMAP_2, label = label), inherit.aes = FALSE,
+      size = 4.4, fontface = &quot;bold&quot;, colour = &quot;grey10&quot;,
+      fill = scales::alpha(&quot;white&quot;, 0.85), label.size = 0.25,
+      box.padding = 0.6, min.segment.length = 0, segment.colour = &quot;grey30&quot;,
+      max.overlaps = Inf, seed = analysis_seed
+    )
+  }
+  p
+}
+p_primary_celltypes &lt;- plot_labelled_umap(
+  primary_umap, &quot;celltype&quot;, celltype_levels, celltype_colors,
+  &quot;Kuppe reference corrected for patient&quot;, &quot;Reference cell type&quot;,
+  caption = paste0(fmt_n(nrow(primary_umap)), &quot; nuclei from &quot;,
+                   length(unique(primary_umap$patient)), &quot; patients. Harmony covariate: patient.&quot;)
+)
+print(p_primary_celltypes)</code></pre>
+<p><img src="figure/Kuppe_Symphony_References.Rmd/primary-celltypes-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_figure(p_primary_celltypes, &quot;04_AllCellTypes_patient_celltypes&quot;, 11, 8.5, pdf = use_raster)</code></pre>
+</div>
+<div id="each-patient-on-the-corrected-reference"
+class="section level2">
+<h2>5.3. Each patient on the corrected reference</h2>
+<p>Each panel shows all reference nuclei in grey and one patient’s
+nuclei coloured by cell type. After a successful correction, a patient’s
+cardiomyocytes fall onto the shared cardiomyocyte region instead of
+forming a separate island. Grey background points are a random subset of
+50,000 nuclei.</p>
+<pre class="r"><code>plot_patient_panels &lt;- function(d, colour_column, levels, colors, title, legend_title) {
+  set.seed(analysis_seed)
+  background &lt;- d[sample.int(nrow(d), min(nrow(d), 50000L)), c(&quot;UMAP_1&quot;, &quot;UMAP_2&quot;)]
+  d$patient &lt;- factor(d$patient, levels = patient_levels[patient_levels %in% d$patient])
+  d[[colour_column]] &lt;- factor(d[[colour_column]], levels = levels)
+  ggplot() +
+    dense_points(data = background, mapping = aes(UMAP_1, UMAP_2),
+                 colour = background_color, size = 0.08, alpha = 0.5, shape = 16, stroke = 0) +
+    dense_points(data = d, mapping = aes(UMAP_1, UMAP_2, colour = .data[[colour_column]]),
+                 size = 0.15, alpha = 0.8, shape = 16, stroke = 0) +
+    facet_wrap(~ patient, ncol = 5) +
+    scale_colour_manual(values = colors[levels], breaks = levels, drop = FALSE) +
+    guides(colour = guide_legend(override.aes = list(size = 4, alpha = 1))) +
+    coord_equal() +
+    labs(title = title, x = NULL, y = NULL, colour = legend_title) +
+    paper_theme(13) +
+    theme(axis.text = element_blank(), axis.ticks = element_blank(),
+          axis.line = element_blank(),
+          panel.border = element_rect(colour = &quot;grey85&quot;, fill = NA, linewidth = 0.4),
+          legend.position = &quot;bottom&quot;)
+}
+patient_panel_height &lt;- 2.2 + 2.9 * ceiling(length(patient_levels) / 5)</code></pre>
+<pre class="r"><code>p_primary_patients &lt;- plot_patient_panels(
+  primary_umap, &quot;celltype&quot;, celltype_levels, celltype_colors,
+  &quot;Nuclei of each patient on the corrected reference&quot;, &quot;Cell type&quot;
+)
+print(p_primary_patients)</code></pre>
+<p><img src="figure/Kuppe_Symphony_References.Rmd/primary-patient-panels-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_figure(p_primary_patients, &quot;05_AllCellTypes_patient_panels&quot;, 14, patient_panel_height, pdf = use_raster)</code></pre>
+</div>
+<div id="tissue-zones" class="section level2">
+<h2>5.4. Tissue zones</h2>
+<p>Zones are not a Harmony covariate in this reference, so
+zone-associated differences within a patient are preserved.</p>
+<pre class="r"><code>zone_umap &lt;- primary_umap
+zone_umap$region &lt;- factor(zone_umap$region, levels = zone_levels)
+p_primary_zones &lt;- ggplot(zone_umap, aes(UMAP_1, UMAP_2, colour = region)) +
+  dense_points(size = 0.15, alpha = 0.6, shape = 16, stroke = 0) +
+  scale_colour_manual(values = zone_colors, breaks = zone_levels,
+                      labels = zone_labels[zone_levels], drop = TRUE) +
+  guides(colour = guide_legend(override.aes = list(size = 4, alpha = 1))) +
+  coord_equal() +
+  labs(title = &quot;Tissue zones on the patient-corrected reference&quot;,
+       x = &quot;UMAP 1&quot;, y = &quot;UMAP 2&quot;, colour = &quot;Zone&quot;)
+print(p_primary_zones)</code></pre>
+<p><img src="figure/Kuppe_Symphony_References.Rmd/primary-zones-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_figure(p_primary_zones, &quot;06_AllCellTypes_patient_zones&quot;, 11, 8.5, pdf = use_raster)</code></pre>
+</div>
+<div id="patient-mixing-and-local-structure" class="section level2">
+<h2>5.5. Patient mixing and local structure</h2>
+<p>The UMAP is only a picture. These metrics are computed in the
+30-dimensional spaces used for mapping, before (uncorrected PCs) and
+after Harmony, on a random subset of 30,000 nuclei, with two Seurat
+functions introduced by Stuart et al. (2019).</p>
+<p><strong>Patient mixing</strong> (<code>MixingMetric</code>, Seurat
+defaults): for each nucleus, Seurat takes its 300 nearest neighbours
+and, for every patient, the rank of the fifth neighbour from that
+patient (300 if there are fewer than five); the value is the median over
+patients. Lower values mean that many patients are represented close to
+the nucleus. Because the median runs over all patients, a cell type that
+some patients lack keeps a higher value even when it is well mixed, so
+the change from before to after correction is more informative than the
+absolute value.</p>
+<p><strong>Local structure kept</strong> (<code>LocalStruct</code>): for
+each patient, Seurat computes a PCA on that patient’s nuclei alone and
+compares each nucleus’s 100 nearest neighbours there with its 100
+nearest neighbours, from the same patient, in the embedding being
+tested. The value is the fraction of shared neighbours. It shows how
+much of each heart’s own structure survives; a marked drop after
+correction would indicate over-correction. Patients with fewer than 300
+nuclei in the subset are skipped.</p>
+<p>Open circles show the uncorrected and filled symbols the corrected
+embedding; where they coincide, the filled symbol sits inside the open
+one.</p>
+<pre class="r"><code>metric_titles &lt;- c(
+  patient_mixing = &quot;Patient mixing\n(MixingMetric; lower = more mixed)&quot;,
+  sample_mixing = &quot;Sample mixing\n(MixingMetric; lower = more mixed)&quot;,
+  local_structure = &quot;Local structure kept\n(LocalStruct; higher = more kept)&quot;
+)
+embedding_colors &lt;- c(Uncorrected = &quot;#9E9E9E&quot;, Corrected = &quot;#B2182B&quot;,
+                      Patient = &quot;#B2182B&quot;, &quot;Patient and sample&quot; = &quot;#2C7BB6&quot;)
+embedding_shapes &lt;- c(Uncorrected = 21, Corrected = 16, Patient = 16, &quot;Patient and sample&quot; = 17)
+embedding_sizes &lt;- c(Uncorrected = 4.4, Corrected = 3.2, Patient = 3.2, &quot;Patient and sample&quot; = 3.0)
+
+# Median of each metric per label for one embedding of one reference.
+median_by_label &lt;- function(metrics, suffix, embedding, metric_ids) {
+  do.call(rbind, lapply(metric_ids, function(m) {
+    values &lt;- metrics[[paste0(m, &quot;_&quot;, suffix)]]
+    ok &lt;- !is.na(metrics$label) &amp; !is.na(values)
+    if (!any(ok)) return(NULL)
+    med &lt;- tapply(values[ok], metrics$label[ok], stats::median)
+    n &lt;- tapply(values[ok], metrics$label[ok], length)
+    data.frame(label = names(med), embedding = embedding, metric = m,
+               median = as.numeric(med), n_nuclei = as.integer(n[names(med)]),
+               stringsAsFactors = FALSE)
+  }))
+}
+
+plot_integration &lt;- function(summary, label_levels, metric_ids, title) {
+  d &lt;- summary[summary$label %in% label_levels, , drop = FALSE]
+  embeddings &lt;- intersect(names(embedding_colors), unique(d$embedding))
+  d$label &lt;- factor(d$label, levels = rev(label_levels))
+  d$embedding &lt;- factor(d$embedding, levels = embeddings)
+  d$metric &lt;- factor(d$metric, levels = metric_ids, labels = metric_titles[metric_ids])
+  d &lt;- d[order(d$embedding), , drop = FALSE]          # Uncorrected drawn first.
+  axis_range &lt;- do.call(rbind, lapply(metric_ids, function(m) data.frame(
+    metric = factor(metric_titles[[m]], levels = levels(d$metric)),
+    median = if (m == &quot;local_structure&quot;) c(0, 1) else c(0, mixing_max_k),
+    label = d$label[1]
+  )))
+  ggplot(d, aes(median, label)) +
+    scale_y_discrete(limits = levels(d$label)) +     # Fixed label order.
+    geom_line(aes(group = label), colour = &quot;grey75&quot;, linewidth = 0.8) +
+    geom_point(aes(colour = embedding, shape = embedding, size = embedding), stroke = 1.1) +
+    geom_blank(data = axis_range) +
+    facet_wrap(~ metric, nrow = 1, scales = &quot;free_x&quot;) +
+    scale_colour_manual(values = embedding_colors[embeddings], name = &quot;Embedding&quot;) +
+    scale_shape_manual(values = embedding_shapes[embeddings], name = &quot;Embedding&quot;) +
+    scale_size_manual(values = embedding_sizes[embeddings], name = &quot;Embedding&quot;) +
+    labs(title = title, x = &quot;Median over nuclei&quot;, y = NULL,
+         caption = paste0(&quot;Seurat MixingMetric (k = &quot;, mixing_k, &quot;, max.k = &quot;, mixing_max_k,
+                          &quot;) and LocalStruct (&quot;, local_struct_neighbors,
+                          &quot; neighbours); random subset of up to &quot;, fmt_n(metric_nuclei),
+                          &quot; nuclei; 30 dimensions.&quot;)) +
+    theme(legend.position = &quot;top&quot;, legend.justification = &quot;left&quot;,
+          strip.text = element_text(size = 12),
+          panel.grid.major.y = element_line(colour = &quot;grey93&quot;, linewidth = 0.3))
+}</code></pre>
+<pre class="r"><code>primary_summary &lt;- rbind(
+  median_by_label(primary$integration_metrics, &quot;uncorrected&quot;, &quot;Uncorrected&quot;,
+                  c(&quot;patient_mixing&quot;, &quot;local_structure&quot;)),
+  median_by_label(primary$integration_metrics, &quot;corrected&quot;, &quot;Corrected&quot;,
+                  c(&quot;patient_mixing&quot;, &quot;local_structure&quot;))
+)
+p_primary_metrics &lt;- plot_integration(primary_summary, celltype_levels,
+                                      c(&quot;patient_mixing&quot;, &quot;local_structure&quot;),
+                                      &quot;Patient mixing and local structure, all cell types&quot;)
+print(p_primary_metrics)</code></pre>
+<p><img src="figure/Kuppe_Symphony_References.Rmd/primary-metrics-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_figure(p_primary_metrics, &quot;07_AllCellTypes_patient_metrics&quot;, 13, 7)
+save_table(primary_summary, &quot;03_AllCellTypes_patient_integration_metrics.csv&quot;)
+show_table(primary_summary, page_length = 12L)</code></pre>
+<div class="datatables html-widget html-fill-item" id="htmlwidget-88fdd2a34d502a66744b" style="width:100%;height:auto;"></div>
+<script type="application/json" data-for="htmlwidget-88fdd2a34d502a66744b">{"x":{"filter":"top","vertical":false,"filterHTML":"<tr>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"number\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n    <div style=\"display: none;position: absolute;width: 200px;opacity: 1\">\n      <div data-min=\"0.34\" data-max=\"300\" data-scale=\"3\"><\/div>\n      <span style=\"float: left;\"><\/span>\n      <span style=\"float: right;\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"integer\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n    <div style=\"display: none;position: absolute;width: 200px;opacity: 1\">\n      <div data-min=\"92\" data-max=\"10055\"><\/div>\n      <span style=\"float: left;\"><\/span>\n      <span style=\"float: right;\"><\/span>\n    <\/div>\n  <\/td>\n<\/tr>","data":[["Adipocyte","Cardiomyocyte","Cycling cells","Endothelial","Fibroblast","Lymphoid","Mast","Myeloid","Neuronal","Pericyte","vSMCs","Adipocyte","Cardiomyocyte","Cycling cells","Endothelial","Fibroblast","Lymphoid","Mast","Myeloid","Neuronal","Pericyte","vSMCs","Adipocyte","Cardiomyocyte","Cycling cells","Endothelial","Fibroblast","Lymphoid","Mast","Myeloid","Neuronal","Pericyte","vSMCs","Adipocyte","Cardiomyocyte","Cycling cells","Endothelial","Fibroblast","Lymphoid","Mast","Myeloid","Neuronal","Pericyte","vSMCs"],["Uncorrected","Uncorrected","Uncorrected","Uncorrected","Uncorrected","Uncorrected","Uncorrected","Uncorrected","Uncorrected","Uncorrected","Uncorrected","Uncorrected","Uncorrected","Uncorrected","Uncorrected","Uncorrected","Uncorrected","Uncorrected","Uncorrected","Uncorrected","Uncorrected","Uncorrected","Corrected","Corrected","Corrected","Corrected","Corrected","Corrected","Corrected","Corrected","Corrected","Corrected","Corrected","Corrected","Corrected","Corrected","Corrected","Corrected","Corrected","Corrected","Corrected","Corrected","Corrected","Corrected"],["patient_mixing","patient_mixing","patient_mixing","patient_mixing","patient_mixing","patient_mixing","patient_mixing","patient_mixing","patient_mixing","patient_mixing","patient_mixing","local_structure","local_structure","local_structure","local_structure","local_structure","local_structure","local_structure","local_structure","local_structure","local_structure","local_structure","patient_mixing","patient_mixing","patient_mixing","patient_mixing","patient_mixing","patient_mixing","patient_mixing","patient_mixing","patient_mixing","patient_mixing","patient_mixing","local_structure","local_structure","local_structure","local_structure","local_structure","local_structure","local_structure","local_structure","local_structure","local_structure","local_structure"],[300,300,300,300,300,185.75,276,300,161.5,300,175.5,0.435,0.34,0.47,0.66,0.57,0.54,0.43,0.66,0.57,0.78,0.6850000000000001,180.5,180.5,284.5,133.5,128,110.5,117,133,121,126.5,124.25,0.38,0.34,0.4,0.65,0.5600000000000001,0.52,0.41,0.65,0.53,0.78,0.68],[92,10055,461,5127,7485,772,105,3273,365,1839,426,92,10055,461,5127,7485,772,105,3273,365,1839,426,92,10055,461,5127,7485,772,105,3273,365,1839,426,92,10055,461,5127,7485,772,105,3273,365,1839,426]],"container":"<table class=\"display\">\n  <thead>\n    <tr>\n      <th>label<\/th>\n      <th>embedding<\/th>\n      <th>metric<\/th>\n      <th>median<\/th>\n      <th>n_nuclei<\/th>\n    <\/tr>\n  <\/thead>\n<\/table>","options":{"pageLength":12,"scrollX":true,"autoWidth":true,"columnDefs":[{"className":"dt-right","targets":[3,4]},{"name":"label","targets":0},{"name":"embedding","targets":1},{"name":"metric","targets":2},{"name":"median","targets":3},{"name":"n_nuclei","targets":4}],"order":[],"orderClasses":false,"orderCellsTop":true,"lengthMenu":[10,12,25,50,100]},"selection":{"mode":"multiple","selected":null,"target":"row","selectable":null}},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+<div id="sensitivity-reference-corrected-for-patient-and-sample"
+class="section level1">
+<h1>6. Sensitivity reference corrected for patient and sample</h1>
+<div id="cell-types-and-zones" class="section level2">
+<h2>6.1. Cell types and zones</h2>
+<p>This reference additionally corrects for sample, which in Kuppe
+corresponds to a tissue zone within a patient. It is closest to the
+published integration and serves to check that broad mapping results do
+not depend on whether zones are mixed.</p>
+<pre class="r"><code>sensitivity &lt;- references[[&quot;AllCellTypes_patient_sample&quot;]]
+sensitivity_umap &lt;- reference_umap_data(sensitivity)
+set.seed(analysis_seed)
+sensitivity_umap &lt;- sensitivity_umap[sample.int(nrow(sensitivity_umap)), , drop = FALSE]
+p_sensitivity_celltypes &lt;- plot_labelled_umap(
+  sensitivity_umap, &quot;celltype&quot;, celltype_levels, celltype_colors,
+  &quot;Kuppe reference corrected for patient and sample&quot;, &quot;Reference cell type&quot;,
+  caption = &quot;Harmony covariates: patient and sample.&quot;
+)
+print(p_sensitivity_celltypes)</code></pre>
+<p><img src="figure/Kuppe_Symphony_References.Rmd/sensitivity-umaps-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_figure(p_sensitivity_celltypes, &quot;08_AllCellTypes_patient_sample_celltypes&quot;, 11, 8.5,
+            pdf = use_raster)
+sensitivity_umap$region &lt;- factor(sensitivity_umap$region, levels = zone_levels)
+p_sensitivity_zones &lt;- ggplot(sensitivity_umap, aes(UMAP_1, UMAP_2, colour = region)) +
+  dense_points(size = 0.15, alpha = 0.6, shape = 16, stroke = 0) +
+  scale_colour_manual(values = zone_colors, breaks = zone_levels,
+                      labels = zone_labels[zone_levels], drop = TRUE) +
+  guides(colour = guide_legend(override.aes = list(size = 4, alpha = 1))) +
+  coord_equal() +
+  labs(title = &quot;Tissue zones on the patient- and sample-corrected reference&quot;,
+       x = &quot;UMAP 1&quot;, y = &quot;UMAP 2&quot;, colour = &quot;Zone&quot;)
+print(p_sensitivity_zones)</code></pre>
+<p><img src="figure/Kuppe_Symphony_References.Rmd/sensitivity-umaps-2.png" width="100%" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_figure(p_sensitivity_zones, &quot;09_AllCellTypes_patient_sample_zones&quot;, 11, 8.5,
+            pdf = use_raster)</code></pre>
+</div>
+<div id="what-the-additional-sample-correction-changes"
+class="section level2">
+<h2>6.2. What the additional sample correction changes</h2>
+<p>The same nuclei are compared in the uncorrected PCA and in both
+corrected embeddings. Sample mixing measures how well the libraries,
+that is the zones within each patient, are mixed; it should improve more
+in the patient-and-sample reference, which is the intended difference
+between the two. Local structure kept shows how much of each patient’s
+own structure the extra correction costs.</p>
+<pre class="r"><code>comparison_ids &lt;- c(&quot;patient_mixing&quot;, &quot;sample_mixing&quot;, &quot;local_structure&quot;)
+comparison_summary &lt;- rbind(
+  median_by_label(primary$integration_metrics, &quot;uncorrected&quot;, &quot;Uncorrected&quot;, comparison_ids),
+  median_by_label(primary$integration_metrics, &quot;corrected&quot;, &quot;Patient&quot;, comparison_ids),
+  median_by_label(sensitivity$integration_metrics, &quot;corrected&quot;, &quot;Patient and sample&quot;,
+                  comparison_ids)
+)
+p_comparison &lt;- plot_integration(comparison_summary, celltype_levels, comparison_ids,
+                                 &quot;Effect of additionally correcting for sample&quot;) +
+  scale_colour_manual(values = embedding_colors[c(&quot;Uncorrected&quot;, &quot;Patient&quot;, &quot;Patient and sample&quot;)],
+                      name = &quot;Harmony covariates&quot;) +
+  scale_shape_manual(values = embedding_shapes[c(&quot;Uncorrected&quot;, &quot;Patient&quot;, &quot;Patient and sample&quot;)],
+                     name = &quot;Harmony covariates&quot;) +
+  scale_size_manual(values = embedding_sizes[c(&quot;Uncorrected&quot;, &quot;Patient&quot;, &quot;Patient and sample&quot;)],
+                    name = &quot;Harmony covariates&quot;)
+print(p_comparison)</code></pre>
+<p><img src="figure/Kuppe_Symphony_References.Rmd/sensitivity-metrics-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_figure(p_comparison, &quot;10_AllCellTypes_covariate_comparison&quot;, 15, 7)
+save_table(comparison_summary, &quot;04_AllCellTypes_covariate_comparison_metrics.csv&quot;)</code></pre>
+</div>
+</div>
+<div id="lineage-references-corrected-for-patient"
+class="section level1">
+<h1>7. Lineage references corrected for patient</h1>
+<p>Each lineage reference contains every nucleus of that published broad
+cell type. Nuclei without a verified published state are kept and drawn
+in grey (<code>[unannotated]</code>). The metrics are computed on all
+subset nuclei and summarised for the nuclei with a verified state.</p>
+<pre class="r"><code>lineage_umap_data &lt;- function(id) {
+  d &lt;- reference_umap_data(references[[id]])
+  d$state_plot &lt;- ifelse(is.na(d$state), &quot;[unannotated]&quot;, d$state)
+  set.seed(analysis_seed)
+  d &lt;- d[sample.int(nrow(d)), , drop = FALSE]
+  d[order(d$state_plot != &quot;[unannotated]&quot;), , drop = FALSE]   # Unannotated drawn first.
+}
+lineage_state_levels &lt;- function(d) {
+  observed &lt;- unique(d$state_plot)
+  known &lt;- names(state_colors)[names(state_colors) %in% observed]
+  c(setdiff(known, &quot;[unannotated]&quot;), setdiff(observed, names(state_colors)),
+    intersect(&quot;[unannotated]&quot;, observed))
+}
+lineage_state_colors &lt;- function(levels) {
+  extra &lt;- setdiff(levels, names(state_colors))
+  c(state_colors, setNames(grDevices::hcl.colors(max(1L, length(extra)), &quot;Dark 3&quot;)[
+    seq_along(extra)], extra))[levels]
+}</code></pre>
+<div id="fibroblasts" class="section level2">
+<h2>7.1. Fibroblasts</h2>
+<div id="published-states" class="section level3">
+<h3>7.1.1. Published states</h3>
+<pre class="r"><code>fb_umap &lt;- lineage_umap_data(&quot;FB_patient&quot;)
+fb_levels &lt;- lineage_state_levels(fb_umap)
+fb_colors &lt;- lineage_state_colors(fb_levels)
+p_fb_states &lt;- plot_labelled_umap(fb_umap, &quot;state_plot&quot;, fb_levels, fb_colors,
+                                  &quot;Fibroblast reference corrected for patient&quot;, &quot;Published state&quot;)
+print(p_fb_states)</code></pre>
+<p><img src="figure/Kuppe_Symphony_References.Rmd/fb-states-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_figure(p_fb_states, &quot;11_FB_patient_states&quot;, 11, 8.5, pdf = use_raster)</code></pre>
+</div>
+<div id="each-patient" class="section level3">
+<h3>7.1.2. Each patient</h3>
+<pre class="r"><code>p_fb_patients &lt;- plot_patient_panels(fb_umap, &quot;state_plot&quot;, fb_levels, fb_colors,
+                                     &quot;Fibroblast nuclei of each patient&quot;, &quot;Published state&quot;)
+print(p_fb_patients)</code></pre>
+<p><img src="figure/Kuppe_Symphony_References.Rmd/fb-patients-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_figure(p_fb_patients, &quot;12_FB_patient_panels&quot;, 14, patient_panel_height, pdf = use_raster)</code></pre>
+</div>
+<div id="patient-mixing-and-local-structure-1" class="section level3">
+<h3>7.1.3. Patient mixing and local structure</h3>
+<pre class="r"><code>fb_summary &lt;- rbind(
+  median_by_label(references[[&quot;FB_patient&quot;]]$integration_metrics, &quot;uncorrected&quot;, &quot;Uncorrected&quot;,
+                  c(&quot;patient_mixing&quot;, &quot;local_structure&quot;)),
+  median_by_label(references[[&quot;FB_patient&quot;]]$integration_metrics, &quot;corrected&quot;, &quot;Corrected&quot;,
+                  c(&quot;patient_mixing&quot;, &quot;local_structure&quot;))
+)
+p_fb_metrics &lt;- plot_integration(fb_summary, setdiff(fb_levels, &quot;[unannotated]&quot;),
+                                c(&quot;patient_mixing&quot;, &quot;local_structure&quot;),
+                                &quot;Fibroblasts: patient mixing and local structure&quot;)
+print(p_fb_metrics)</code></pre>
+<p><img src="figure/Kuppe_Symphony_References.Rmd/fb-metrics-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_figure(p_fb_metrics, &quot;13_FB_patient_metrics&quot;, 13, 6)
+save_table(fb_summary, &quot;05_FB_patient_integration_metrics.csv&quot;)</code></pre>
+</div>
+</div>
+<div id="cardiomyocytes" class="section level2">
+<h2>7.2. Cardiomyocytes</h2>
+<div id="published-states-1" class="section level3">
+<h3>7.2.1. Published states</h3>
+<pre class="r"><code>cm_umap &lt;- lineage_umap_data(&quot;CM_patient&quot;)
+cm_levels &lt;- lineage_state_levels(cm_umap)
+cm_colors &lt;- lineage_state_colors(cm_levels)
+p_cm_states &lt;- plot_labelled_umap(cm_umap, &quot;state_plot&quot;, cm_levels, cm_colors,
+                                  &quot;Cardiomyocyte reference corrected for patient&quot;, &quot;Published state&quot;)
+print(p_cm_states)</code></pre>
+<p><img src="figure/Kuppe_Symphony_References.Rmd/cm-states-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_figure(p_cm_states, &quot;14_CM_patient_states&quot;, 11, 8.5, pdf = use_raster)</code></pre>
+</div>
+<div id="each-patient-1" class="section level3">
+<h3>7.2.2. Each patient</h3>
+<pre class="r"><code>p_cm_patients &lt;- plot_patient_panels(cm_umap, &quot;state_plot&quot;, cm_levels, cm_colors,
+                                     &quot;Cardiomyocyte nuclei of each patient&quot;, &quot;Published state&quot;)
+print(p_cm_patients)</code></pre>
+<p><img src="figure/Kuppe_Symphony_References.Rmd/cm-patients-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_figure(p_cm_patients, &quot;15_CM_patient_panels&quot;, 14, patient_panel_height, pdf = use_raster)</code></pre>
+</div>
+<div id="patient-mixing-and-local-structure-2" class="section level3">
+<h3>7.2.3. Patient mixing and local structure</h3>
+<pre class="r"><code>cm_summary &lt;- rbind(
+  median_by_label(references[[&quot;CM_patient&quot;]]$integration_metrics, &quot;uncorrected&quot;, &quot;Uncorrected&quot;,
+                  c(&quot;patient_mixing&quot;, &quot;local_structure&quot;)),
+  median_by_label(references[[&quot;CM_patient&quot;]]$integration_metrics, &quot;corrected&quot;, &quot;Corrected&quot;,
+                  c(&quot;patient_mixing&quot;, &quot;local_structure&quot;))
+)
+p_cm_metrics &lt;- plot_integration(cm_summary, setdiff(cm_levels, &quot;[unannotated]&quot;),
+                                c(&quot;patient_mixing&quot;, &quot;local_structure&quot;),
+                                &quot;Cardiomyocytes: patient mixing and local structure&quot;)
+print(p_cm_metrics)</code></pre>
+<p><img src="figure/Kuppe_Symphony_References.Rmd/cm-metrics-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_figure(p_cm_metrics, &quot;16_CM_patient_metrics&quot;, 13, 6)
+save_table(cm_summary, &quot;06_CM_patient_integration_metrics.csv&quot;)</code></pre>
+</div>
+</div>
+<div id="myeloid-cells" class="section level2">
+<h2>7.3. Myeloid cells</h2>
+<div id="published-states-2" class="section level3">
+<h3>7.3.1. Published states</h3>
+<pre class="r"><code>my_umap &lt;- lineage_umap_data(&quot;MY_patient&quot;)
+my_levels &lt;- lineage_state_levels(my_umap)
+my_colors &lt;- lineage_state_colors(my_levels)
+p_my_states &lt;- plot_labelled_umap(my_umap, &quot;state_plot&quot;, my_levels, my_colors,
+                                  &quot;Myeloid reference corrected for patient&quot;, &quot;Published state&quot;)
+print(p_my_states)</code></pre>
+<p><img src="figure/Kuppe_Symphony_References.Rmd/my-states-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_figure(p_my_states, &quot;17_MY_patient_states&quot;, 11, 8.5, pdf = use_raster)</code></pre>
+</div>
+<div id="each-patient-2" class="section level3">
+<h3>7.3.2. Each patient</h3>
+<pre class="r"><code>p_my_patients &lt;- plot_patient_panels(my_umap, &quot;state_plot&quot;, my_levels, my_colors,
+                                     &quot;Myeloid nuclei of each patient&quot;, &quot;Published state&quot;)
+print(p_my_patients)</code></pre>
+<p><img src="figure/Kuppe_Symphony_References.Rmd/my-patients-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_figure(p_my_patients, &quot;18_MY_patient_panels&quot;, 14, patient_panel_height, pdf = use_raster)</code></pre>
+</div>
+<div id="patient-mixing-and-local-structure-3" class="section level3">
+<h3>7.3.3. Patient mixing and local structure</h3>
+<pre class="r"><code>my_summary &lt;- rbind(
+  median_by_label(references[[&quot;MY_patient&quot;]]$integration_metrics, &quot;uncorrected&quot;, &quot;Uncorrected&quot;,
+                  c(&quot;patient_mixing&quot;, &quot;local_structure&quot;)),
+  median_by_label(references[[&quot;MY_patient&quot;]]$integration_metrics, &quot;corrected&quot;, &quot;Corrected&quot;,
+                  c(&quot;patient_mixing&quot;, &quot;local_structure&quot;))
+)
+p_my_metrics &lt;- plot_integration(my_summary, setdiff(my_levels, &quot;[unannotated]&quot;),
+                                c(&quot;patient_mixing&quot;, &quot;local_structure&quot;),
+                                &quot;Myeloid cells: patient mixing and local structure&quot;)
+print(p_my_metrics)</code></pre>
+<p><img src="figure/Kuppe_Symphony_References.Rmd/my-metrics-1.png" width="100%" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_figure(p_my_metrics, &quot;19_MY_patient_metrics&quot;, 13, 6)
+save_table(my_summary, &quot;07_MY_patient_integration_metrics.csv&quot;)</code></pre>
+</div>
+</div>
+</div>
+<div id="leave-one-patient-out-validation" class="section level1">
+<h1>8. Leave-one-patient-out validation</h1>
+<div id="design" class="section level2">
+<h2>8.1. Design</h2>
+<p>One patient is removed completely. The all-cell-type reference is
+rebuilt from the remaining patients with exactly the same procedure
+(Seurat gene selection, scaling and PCA, Harmony on patient), and the
+removed patient’s nuclei are mapped with
+<code>symphony::mapQuery()</code> exactly as microtissue nuclei will be:
+log-normalized expression, no query covariates, no new normalization.
+Each nucleus receives the label most common among its 30 nearest
+reference nuclei (<code>symphony::knnPredict</code>); the share of those
+30 neighbours carrying the winning label is its confidence.</p>
+<p>The same held-out nuclei are also classified in the uncorrected PCA
+space of that reference, with the same nearest-neighbour vote
+(<code>class::knn</code>, the function <code>knnPredict</code> calls
+internally). This shows whether patient correction changes label
+transfer for a genuinely new heart.</p>
+<p><strong>Additional:</strong> the two Symphony mapping metrics used in
+the microtissue mapping report (<code>calcPerCellMappingMetric</code>,
+<code>calcPerClusterMappingMetric</code>) are also calculated for the
+held-out nuclei (section 8.4). They show the values that real heart
+nuclei reach when mapped as a new dataset, which is the reference range
+for the microtissue values.</p>
+<p>Unless <code>validation_patient</code> is set, the patient is chosen
+automatically: among patients with at least 200 nuclei of each of
+cardiomyocytes, fibroblasts and myeloid cells, the one with the median
+total number of nuclei (the first in sort order for an even count).</p>
+<pre class="r"><code>validation &lt;- NULL
+if (run_validation) {
+  lineage_counts &lt;- table(metadata_all$patient, metadata_all$celltype)[, unname(lineage_labels),
+                                                                      drop = FALSE]
+  eligible &lt;- rownames(lineage_counts)[apply(lineage_counts &gt;= 200, 1, all)]
+  if (is.null(validation_patient)) {
+    if (!length(eligible)) stop(&quot;No patient has 200 nuclei of each lineage; set validation_patient.&quot;)
+    totals &lt;- sort(table(metadata_all$patient)[eligible])
+    validation_patient &lt;- names(totals)[ceiling(length(totals) / 2)]
+  }
+  if (!validation_patient %in% metadata_all$patient) stop(&quot;Unknown validation_patient.&quot;)
+  heldout &lt;- metadata_all$patient == validation_patient
+  validation_file &lt;- file.path(output_dir, paste0(&quot;Validation_leave_out_&quot;, validation_patient, &quot;.rds&quot;))
+  validation_signature &lt;- digest::digest(list(
+    reference_signature(&quot;validation&quot;, metadata_all$nucleus_id[!heldout], &quot;patient&quot;,
+                        harmony_theta[[&quot;AllCellTypes_patient&quot;]]),
+    patient = validation_patient, knn_k = knn_k,
+    metrics = &quot;calcPerCellMappingMetric, calcPerClusterMappingMetric by cell type&quot;
+  ), algo = &quot;xxhash64&quot;)
+  if (!force_rebuild &amp;&amp; file.exists(validation_file)) {
+    old &lt;- tryCatch(readRDS(validation_file), error = function(e) NULL)
+    if (!is.null(old) &amp;&amp; identical(old$signature, validation_signature)) validation &lt;- old
+    rm(old)
+  }
+  if (is.null(validation)) {
+    lodo_reference &lt;- build_symphony_reference(
+      subset(rna_reference, cells = metadata_all$nucleus_id[!heldout]), &quot;patient&quot;,
+      &quot;celltype&quot;, harmony_theta[[&quot;AllCellTypes_patient&quot;]], do_umap = FALSE,
+      compute_metrics = FALSE
+    )
+    reference_labels &lt;- factor(lodo_reference$meta_data$celltype)
+    query &lt;- symphony::mapQuery(
+      LayerData(rna_reference, assay = &quot;RNA&quot;, layer = &quot;data&quot;)[, heldout, drop = FALSE],
+      metadata_all[heldout, , drop = FALSE],
+      lodo_reference, vars = NULL, verbose = FALSE, do_normalize = FALSE, do_umap = FALSE
+    )
+    query &lt;- symphony::knnPredict(query, lodo_reference, reference_labels, k = knn_k,
+                                  save_as = &quot;predicted&quot;, confidence = TRUE,
+                                  seed = analysis_seed)
+    set.seed(analysis_seed)
+    uncorrected &lt;- class::knn(t(lodo_reference$Z_orig), t(query$Zq_pca), reference_labels,
+                              k = knn_k, prob = TRUE)
+    # Additional: Symphony mapping metrics of real heart nuclei (section 8.4).
+    mapping_metric &lt;- symphony::calcPerCellMappingMetric(lodo_reference, query)
+    celltype_metric &lt;- suppressMessages(symphony::calcPerClusterMappingMetric(
+      lodo_reference, query, query_cluster_labels = metadata_all$celltype[heldout]
+    ))
+    validation &lt;- list(
+      signature = validation_signature, patient = validation_patient,
+      results = data.frame(
+        nucleus_id = metadata_all$nucleus_id[heldout],
+        published = metadata_all$celltype[heldout],
+        corrected_prediction = as.character(query$meta_data$predicted),
+        corrected_confidence = as.numeric(query$meta_data$predicted_prob),
+        uncorrected_prediction = as.character(uncorrected),
+        uncorrected_confidence = as.numeric(attr(uncorrected, &quot;prob&quot;)),
+        mapping_metric = as.numeric(mapping_metric),
+        stringsAsFactors = FALSE
+      ),
+      celltype_metric = celltype_metric
+    )
+    saveRDS(validation, validation_file, compress = &quot;gzip&quot;)
+    rm(lodo_reference, query, uncorrected, mapping_metric, celltype_metric)
+    invisible(gc())
+  }
+  cat(&quot;Held-out patient:&quot;, validation$patient, &quot;with&quot;,
+      fmt_n(nrow(validation$results)), &quot;nuclei.\n&quot;)
+} else {
+  cat(&quot;Validation not run (run_validation = FALSE).\n&quot;)
+}</code></pre>
+<pre><code>Held-out patient: P15 with 9,365 nuclei.</code></pre>
+</div>
+<div id="recovery-of-the-published-cell-types" class="section level2">
+<h2>8.2. Recovery of the published cell types</h2>
+<p>Accuracy is the percentage of the held-out patient’s nuclei whose
+predicted label equals the published broad label. Nuclei with a
+confidence below 0.5 are also counted separately, as in the planned
+microtissue mapping.</p>
+<pre class="r"><code>if (!is.null(validation)) {
+  v &lt;- validation$results
+  accuracy &lt;- do.call(rbind, lapply(split(v, v$published), function(z) data.frame(
+    published = z$published[1], n_nuclei = nrow(z),
+    corrected_accuracy_percent = 100 * mean(z$corrected_prediction == z$published),
+    uncorrected_accuracy_percent = 100 * mean(z$uncorrected_prediction == z$published),
+    corrected_low_confidence_percent = 100 * mean(z$corrected_confidence &lt; uncertain_threshold),
+    corrected_median_confidence = stats::median(z$corrected_confidence)
+  )))
+  accuracy$published &lt;- factor(accuracy$published, levels = celltype_levels)
+  accuracy &lt;- accuracy[order(accuracy$published), ]
+  overall &lt;- data.frame(
+    published = &quot;All nuclei&quot;, n_nuclei = nrow(v),
+    corrected_accuracy_percent = 100 * mean(v$corrected_prediction == v$published),
+    uncorrected_accuracy_percent = 100 * mean(v$uncorrected_prediction == v$published),
+    corrected_low_confidence_percent = 100 * mean(v$corrected_confidence &lt; uncertain_threshold),
+    corrected_median_confidence = stats::median(v$corrected_confidence)
+  )
+  accuracy_table &lt;- rbind(transform(accuracy, published = as.character(published)), overall)
+  show_table(accuracy_table, page_length = 15L)
+  save_table(accuracy_table, &quot;08_Validation_accuracy.csv&quot;)
+
+  accuracy_long &lt;- rbind(
+    data.frame(published = accuracy$published, n = accuracy$n_nuclei,
+               embedding = &quot;Corrected&quot;, value = accuracy$corrected_accuracy_percent),
+    data.frame(published = accuracy$published, n = accuracy$n_nuclei,
+               embedding = &quot;Uncorrected&quot;, value = accuracy$uncorrected_accuracy_percent)
+  )
+  accuracy_long$published &lt;- factor(accuracy_long$published, levels = rev(celltype_levels))
+  accuracy_long$embedding &lt;- factor(accuracy_long$embedding, levels = c(&quot;Uncorrected&quot;, &quot;Corrected&quot;))
+  accuracy_long$label &lt;- paste0(formatC(accuracy_long$value, format = &quot;f&quot;, digits = 1), &quot;%&quot;)
+  p_accuracy &lt;- ggplot(accuracy_long, aes(value, published, fill = embedding)) +
+    geom_col(position = position_dodge(width = 0.8), width = 0.75) +
+    geom_text(aes(label = label), position = position_dodge(width = 0.8),
+              hjust = -0.1, size = 3.8) +
+    scale_fill_manual(values = embedding_colors[c(&quot;Corrected&quot;, &quot;Uncorrected&quot;)], name = &quot;Embedding&quot;,
+                      breaks = c(&quot;Corrected&quot;, &quot;Uncorrected&quot;)) +
+    scale_x_continuous(breaks = seq(0, 100, 25), labels = function(x) paste0(x, &quot;%&quot;),
+                       expand = expansion(mult = c(0, 0))) +
+    scale_y_discrete(labels = function(x) paste0(x, &quot; (n = &quot;,
+      fmt_n(accuracy$n_nuclei[match(x, as.character(accuracy$published))]), &quot;)&quot;)) +
+    coord_cartesian(xlim = c(0, 118), clip = &quot;off&quot;) +
+    labs(title = paste0(&quot;Held-out patient &quot;, validation$patient, &quot;: recovery of published cell types&quot;),
+         x = &quot;Nuclei assigned their published cell type (%)&quot;, y = NULL,
+         caption = paste0(knn_k, &quot; nearest reference nuclei vote; reference rebuilt without this patient.&quot;)) +
+    theme(legend.position = &quot;top&quot;, legend.justification = &quot;left&quot;)
+  print(p_accuracy)
+  save_figure(p_accuracy, &quot;20_Validation_accuracy&quot;, 12, 7)
+}</code></pre>
+<p><img src="figure/Kuppe_Symphony_References.Rmd/validation-accuracy-1.png" width="100%" style="display: block; margin: auto;" /></p>
+</div>
+<div id="where-misassigned-nuclei-go" class="section level2">
+<h2>8.3. Where misassigned nuclei go</h2>
+<p>Rows are the published labels of the held-out patient and columns the
+labels predicted in the corrected reference; each row sums to 100%.</p>
+<pre class="r"><code>if (!is.null(validation)) {
+  v &lt;- validation$results
+  confusion &lt;- as.data.frame(table(
+    published = factor(v$published, levels = celltype_levels),
+    predicted = factor(v$corrected_prediction, levels = celltype_levels)
+  ), responseName = &quot;n_nuclei&quot;)
+  confusion$row_total &lt;- ave(confusion$n_nuclei, confusion$published, FUN = sum)
+  confusion &lt;- confusion[confusion$row_total &gt; 0, , drop = FALSE]
+  confusion$percent &lt;- 100 * confusion$n_nuclei / confusion$row_total
+  confusion$published &lt;- factor(confusion$published, levels = rev(celltype_levels))
+  confusion$label &lt;- ifelse(confusion$n_nuclei &gt; 0,
+                            paste0(formatC(confusion$percent, format = &quot;f&quot;, digits = 1), &quot;%&quot;), &quot;&quot;)
+  confusion$label_colour &lt;- ifelse(confusion$percent &gt; 55, &quot;white&quot;, &quot;grey10&quot;)
+  p_confusion &lt;- ggplot(confusion, aes(predicted, published, fill = percent)) +
+    geom_tile(colour = &quot;white&quot;, linewidth = 0.8) +
+    geom_text(aes(label = label, colour = label_colour), size = 3.6) +
+    scale_fill_gradient(low = &quot;#F7FBFF&quot;, high = &quot;#08519C&quot;, limits = c(0, 100),
+                        name = &quot;Row\npercentage&quot;) +
+    scale_colour_identity() +
+    scale_x_discrete(position = &quot;top&quot;) +
+    labs(title = &quot;Published versus predicted cell type (held-out patient)&quot;,
+         x = &quot;Predicted in the corrected reference&quot;, y = &quot;Published cell type&quot;) +
+    theme(axis.text.x.top = element_text(angle = 35, hjust = 0, vjust = 0),
+          axis.line = element_blank(), axis.ticks = element_blank())
+  print(p_confusion)
+  save_figure(p_confusion, &quot;21_Validation_confusion&quot;, 12, 8.5)
+  save_table(confusion, &quot;09_Validation_confusion.csv&quot;)
+}</code></pre>
+<p><img src="figure/Kuppe_Symphony_References.Rmd/validation-confusion-1.png" width="100%" style="display: block; margin: auto;" /></p>
+</div>
+<div id="additional-mapping-metrics-of-real-heart-nuclei"
+class="section level2">
+<h2>8.4. Additional: mapping metrics of real heart nuclei</h2>
+<p><strong>Additional figure.</strong> The held-out patient’s nuclei
+were mapped as a new dataset, exactly like the microtissue nuclei. Their
+Symphony mapping metrics therefore show what values real heart nuclei
+reach, and serve as the reference range for the microtissue mapping
+report (its sections 8.4 and 8.5). In both metrics, lower values mean
+better represented.</p>
+<p>The <strong>per-cell metric</strong> is the Mahalanobis distance of a
+nucleus from the reference clusters it is assigned to, averaged by its
+cluster membership. The <strong>per-cell-type score</strong> is
+Symphony’s per-cluster metric calculated for each published cell type of
+the held-out patient. The microtissue report calculates it per
+resolution-0.2 cluster instead; a broad cell type is more heterogeneous
+than a cluster, and a larger spread lowers this score, so the per-cell
+metric is the more direct comparison. Cell types with fewer than 20
+held-out nuclei are omitted from the plot, and those with fewer than 60
+receive no per-cell-type score; all are in the table.</p>
+<pre class="r"><code>if (!is.null(validation)) {
+  v &lt;- validation$results
+  benchmark &lt;- do.call(rbind, lapply(split(v, v$published), function(z) data.frame(
+    published = z$published[1], n_nuclei = nrow(z),
+    median_mapping_metric = stats::median(z$mapping_metric),
+    q25_mapping_metric = unname(stats::quantile(z$mapping_metric, 0.25)),
+    q75_mapping_metric = unname(stats::quantile(z$mapping_metric, 0.75)),
+    q95_mapping_metric = unname(stats::quantile(z$mapping_metric, 0.95)),
+    stringsAsFactors = FALSE
+  )))
+  benchmark$celltype_distance_score &lt;- validation$celltype_metric$distance_score[
+    match(benchmark$published, validation$celltype_metric$query_cluster)
+  ]
+  benchmark &lt;- benchmark[order(match(benchmark$published, celltype_levels)), ]
+  rownames(benchmark) &lt;- NULL
+  show_table(benchmark, page_length = 15L)
+  save_table(benchmark, &quot;11_Validation_mapping_metric_benchmark.csv&quot;)
+
+  plotted &lt;- benchmark$published[benchmark$n_nuclei &gt;= 20]
+  d &lt;- v[v$published %in% plotted, , drop = FALSE]
+  d$published &lt;- factor(d$published, levels = rev(intersect(celltype_levels, plotted)))
+  p_benchmark &lt;- ggplot(d, aes(mapping_metric, published, fill = published)) +
+    geom_violin(colour = NA, alpha = 0.55, scale = &quot;width&quot;, width = 0.85) +
+    geom_boxplot(width = 0.18, outlier.shape = NA, fill = &quot;white&quot;, colour = &quot;grey15&quot;,
+                 linewidth = 0.5) +
+    scale_fill_manual(values = celltype_colors, guide = &quot;none&quot;) +
+    scale_y_discrete(labels = function(x) paste0(x, &quot; (n = &quot;,
+      fmt_n(benchmark$n_nuclei[match(x, benchmark$published)]), &quot;)&quot;)) +
+    scale_x_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.03))) +
+    labs(title = paste0(&quot;Held-out patient &quot;, validation$patient,
+                        &quot;: distance of real heart nuclei from the reference&quot;),
+         x = &quot;Mapping metric (Mahalanobis distance)&quot;, y = NULL,
+         caption = paste0(&quot;Symphony calcPerCellMappingMetric; reference rebuilt without &quot;,
+                          &quot;this patient. Lower = better represented.&quot;)) +
+    theme(plot.title.position = &quot;plot&quot;, plot.caption.position = &quot;plot&quot;)
+  print(p_benchmark)
+  save_figure(p_benchmark, &quot;22_Validation_mapping_metric_benchmark&quot;, 12, 7)
+}</code></pre>
+<p><img src="figure/Kuppe_Symphony_References.Rmd/validation-mapping-metric-1.png" width="100%" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="saved-references-and-how-to-use-them" class="section level1">
+<h1>9. Saved references and how to use them</h1>
+<div id="files" class="section level2">
+<h2>9.1. Files</h2>
+<p>All files are saved outside the workflowr project, in
+<code>MT_Integration/output/Kuppe_reference/Symphony_references/</code>,
+so that they are not part of the website repository.</p>
+<table>
+<colgroup>
+<col width="50%" />
+<col width="50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">File</th>
+<th align="left">Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td
+align="left"><code>Kuppe_&lt;id&gt;_symphony_reference.rds</code></td>
+<td align="left">Symphony reference: metadata, gene statistics,
+loadings, uncorrected and corrected embeddings, Harmony centroids and
+correction terms, UMAP coordinates, gene selection and build record</td>
+</tr>
+<tr class="even">
+<td align="left"><code>Kuppe_&lt;id&gt;_uwot_model</code></td>
+<td align="left">UMAP model used to project query nuclei; its absolute
+path is stored in the reference</td>
+</tr>
+<tr class="odd">
+<td
+align="left"><code>Validation_leave_out_&lt;patient&gt;.rds</code></td>
+<td align="left">Leave-one-patient-out predictions and mapping
+metrics</td>
+</tr>
+<tr class="even">
+<td align="left"><code>tables/</code>, <code>figures/</code>,
+<code>provenance/</code></td>
+<td align="left">Summaries, figures, provenance and session
+information</td>
+</tr>
+</tbody>
+</table>
+<pre class="r"><code>manifest &lt;- do.call(rbind, lapply(reference_plan$id, function(id) {
+  files &lt;- reference_files(id)
+  data.frame(reference = id, covariates = reference_plan$covariates[reference_plan$id == id],
+             rds = basename(files[[&quot;rds&quot;]]), uwot_model = basename(files[[&quot;uwot&quot;]]),
+             rds_MiB = round(file.info(files[[&quot;rds&quot;]])$size / 1024^2, 1),
+             uwot_MiB = round(file.info(files[[&quot;uwot&quot;]])$size / 1024^2, 1),
+             stringsAsFactors = FALSE)
+}))
+show_table(manifest)</code></pre>
+<div class="datatables html-widget html-fill-item" id="htmlwidget-8e1fe96c0688a849169a" style="width:100%;height:auto;"></div>
+<script type="application/json" data-for="htmlwidget-8e1fe96c0688a849169a">{"x":{"filter":"top","vertical":false,"filterHTML":"<tr>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"number\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n    <div style=\"display: none;position: absolute;width: 200px;opacity: 1\">\n      <div data-min=\"26.8\" data-max=\"224.7\" data-scale=\"1\"><\/div>\n      <span style=\"float: left;\"><\/span>\n      <span style=\"float: right;\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"number\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n    <div style=\"display: none;position: absolute;width: 200px;opacity: 1\">\n      <div data-min=\"16.4\" data-max=\"152.3\" data-scale=\"1\"><\/div>\n      <span style=\"float: left;\"><\/span>\n      <span style=\"float: right;\"><\/span>\n    <\/div>\n  <\/td>\n<\/tr>","data":[["AllCellTypes_patient","AllCellTypes_patient_sample","FB_patient","CM_patient","MY_patient"],["patient","patient+sample","patient","patient","patient"],["Kuppe_AllCellTypes_patient_symphony_reference.rds","Kuppe_AllCellTypes_patient_sample_symphony_reference.rds","Kuppe_FB_patient_symphony_reference.rds","Kuppe_CM_patient_symphony_reference.rds","Kuppe_MY_patient_symphony_reference.rds"],["Kuppe_AllCellTypes_patient_uwot_model","Kuppe_AllCellTypes_patient_sample_uwot_model","Kuppe_FB_patient_uwot_model","Kuppe_CM_patient_uwot_model","Kuppe_MY_patient_uwot_model"],[217.2,224.7,58.7,79.7,26.8],[152.3,151.5,35.5,49.3,16.4]],"container":"<table class=\"display\">\n  <thead>\n    <tr>\n      <th>reference<\/th>\n      <th>covariates<\/th>\n      <th>rds<\/th>\n      <th>uwot_model<\/th>\n      <th>rds_MiB<\/th>\n      <th>uwot_MiB<\/th>\n    <\/tr>\n  <\/thead>\n<\/table>","options":{"pageLength":10,"scrollX":true,"autoWidth":true,"columnDefs":[{"className":"dt-right","targets":[4,5]},{"name":"reference","targets":0},{"name":"covariates","targets":1},{"name":"rds","targets":2},{"name":"uwot_model","targets":3},{"name":"rds_MiB","targets":4},{"name":"uwot_MiB","targets":5}],"order":[],"orderClasses":false,"orderCellsTop":true},"selection":{"mode":"multiple","selected":null,"target":"row","selectable":null}},"evals":[],"jsHooks":[]}</script>
+<pre class="r"><code>save_table(manifest, &quot;10_Reference_manifest.csv&quot;)</code></pre>
+</div>
+<div id="mapping-microtissue-nuclei" class="section level2">
+<h2>9.2. Mapping microtissue nuclei</h2>
+<p>The query must be log-normalized like the reference (LogNormalize,
+scale factor 10,000), and <code>do_normalize = FALSE</code> prevents a
+second normalization. <strong>Do not pass
+<code>vars = "sample"</code></strong>: each microtissue library is one
+treatment, so correcting for sample would remove the treatment
+differences under study. The code below is an example and is not run
+here.</p>
+<pre class="r"><code>reference &lt;- readRDS(file.path(output_dir, &quot;Kuppe_AllCellTypes_patient_symphony_reference.rds&quot;))
+query &lt;- symphony::mapQuery(
+  exp_query = query_lognormalized,         # genes x nuclei, LogNormalize 1e4
+  metadata_query = query_metadata,         # rownames = nucleus IDs
+  ref_obj = reference, vars = NULL, do_normalize = FALSE, do_umap = TRUE
+)
+query &lt;- symphony::knnPredict(query, reference, factor(reference$meta_data$celltype),
+                              k = reference$build_info$knn_k_recommended,
+                              save_as = &quot;predicted_celltype&quot;, confidence = TRUE)
+mapping_metric &lt;- symphony::calcPerCellMappingMetric(reference, query)</code></pre>
+</div>
+<div id="provenance" class="section level2">
+<h2>9.3. Provenance</h2>
+<pre class="r"><code>provenance &lt;- data.frame(
+  input_reference = input_reference_rds, input_bytes = input_info$size,
+  input_modified = as.character(input_info$mtime),
+  n_nuclei = nrow(metadata_all), n_patients = length(patient_levels),
+  harmony = package_versions[[&quot;harmony&quot;]], symphony = package_versions[[&quot;symphony&quot;]],
+  Seurat = package_versions[[&quot;Seurat&quot;]], SeuratObject = package_versions[[&quot;SeuratObject&quot;]],
+  uwot = package_versions[[&quot;uwot&quot;]],
+  validation_patient = if (is.null(validation)) NA_character_ else validation$patient,
+  report_time = format(Sys.time(), tz = &quot;Europe/Zurich&quot;, usetz = TRUE),
+  stringsAsFactors = FALSE
+)
+if (export_results) {
+  utils::write.csv(provenance, file.path(output_dirs[[&quot;provenance&quot;]], &quot;Build_provenance.csv&quot;),
+                   row.names = FALSE, fileEncoding = &quot;UTF-8&quot;)
+  writeLines(capture.output(utils::sessionInfo()),
+             file.path(output_dirs[[&quot;provenance&quot;]], &quot;sessionInfo.txt&quot;))
+}
+show_table(data.frame(field = names(provenance), value = unlist(provenance[1, ]),
+                      row.names = NULL), page_length = 15L)</code></pre>
+<div class="datatables html-widget html-fill-item" id="htmlwidget-bb3486349adfa5d821dc" style="width:100%;height:auto;"></div>
+<script type="application/json" data-for="htmlwidget-bb3486349adfa5d821dc">{"x":{"filter":"top","vertical":false,"filterHTML":"<tr>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n  <td data-type=\"character\" style=\"vertical-align: top;\">\n    <div class=\"form-group has-feedback\" style=\"margin-bottom: auto;\">\n      <input type=\"search\" placeholder=\"All\" class=\"form-control\" style=\"width: 100%;\"/>\n      <span class=\"glyphicon glyphicon-remove-circle form-control-feedback\"><\/span>\n    <\/div>\n  <\/td>\n<\/tr>","data":[["input_reference","input_bytes","input_modified","n_nuclei","n_patients","harmony","symphony","Seurat","SeuratObject","uwot","validation_patient","report_time"],["/home/sopwag/Gabi_Project_Setup/MT_Integration/output/Kuppe_reference/RNA_reference/Kuppe_AllCellTypes_RNA_reference.rds","1895114906","2026-12-08 12:53:38.356161","191795","20","1.2.4","0.1.3","5.4.0","5.3.0","0.2.4","P15","2026-12-08 15:31:46 CET"]],"container":"<table class=\"display\">\n  <thead>\n    <tr>\n      <th>field<\/th>\n      <th>value<\/th>\n    <\/tr>\n  <\/thead>\n<\/table>","options":{"pageLength":15,"scrollX":true,"autoWidth":true,"columnDefs":[{"name":"field","targets":0},{"name":"value","targets":1}],"order":[],"orderClasses":false,"orderCellsTop":true,"lengthMenu":[10,15,25,50,100]},"selection":{"mode":"multiple","selected":null,"target":"row","selectable":null}},"evals":[],"jsHooks":[]}</script>
+</div>
+<div id="session-information" class="section level2">
+<h2>9.4. Session information</h2>
+<pre class="r"><code>utils::sessionInfo()</code></pre>
+<pre><code>R version 4.5.2 (2025-10-31)
+Platform: x86_64-pc-linux-gnu
+Running under: Ubuntu 24.04.3 LTS
+
+Matrix products: default
+BLAS:   /usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3 
+LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.26.so;  LAPACK version 3.12.0
+
+locale:
+ [1] LC_CTYPE=en_US.UTF-8       LC_NUMERIC=C              
+ [3] LC_TIME=en_US.UTF-8        LC_COLLATE=en_US.UTF-8    
+ [5] LC_MONETARY=en_US.UTF-8    LC_MESSAGES=en_US.UTF-8   
+ [7] LC_PAPER=en_US.UTF-8       LC_NAME=C                 
+ [9] LC_ADDRESS=C               LC_TELEPHONE=C            
+[11] LC_MEASUREMENT=en_US.UTF-8 LC_IDENTIFICATION=C       
+
+time zone: Etc/UTC
+tzcode source: system (glibc)
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+other attached packages:
+[1] ggplot2_4.0.0      Matrix_1.7-4       Seurat_5.4.0       SeuratObject_5.3.0
+[5] sp_2.2-0           workflowr_1.7.2   
+
+loaded via a namespace (and not attached):
+  [1] RColorBrewer_1.1-3     rstudioapi_0.17.1      jsonlite_2.0.0        
+  [4] magrittr_2.0.4         ggbeeswarm_0.7.3       spatstat.utils_3.2-0  
+  [7] farver_2.1.2           rmarkdown_2.30         ragg_1.5.0            
+ [10] fs_2.1.0               vctrs_0.7.3            ROCR_1.0-12           
+ [13] Cairo_1.7-0            spatstat.explore_3.5-3 htmltools_0.5.8.1     
+ [16] sass_0.4.10            sctransform_0.4.3      parallelly_1.46.1     
+ [19] KernSmooth_2.23-26     bslib_0.9.0            htmlwidgets_1.6.4     
+ [22] ica_1.0-3              plyr_1.8.9             plotly_4.11.0         
+ [25] zoo_1.8-14             cachem_1.1.0           whisker_0.4.1         
+ [28] igraph_2.2.1           mime_0.13              lifecycle_1.0.5       
+ [31] pkgconfig_2.0.3        R6_2.6.1               fastmap_1.2.0         
+ [34] symphony_0.1.3         fitdistrplus_1.2-5     future_1.75.0         
+ [37] shiny_1.11.1           digest_0.6.37          patchwork_1.3.2       
+ [40] ps_1.9.1               rprojroot_2.1.1        tensor_1.5.1          
+ [43] RSpectra_0.16-2        irlba_2.3.5.1          textshaping_1.0.4     
+ [46] crosstalk_1.2.2        labeling_0.4.3         progressr_0.18.0      
+ [49] spatstat.sparse_3.1-0  httr_1.4.7             polyclip_1.10-7       
+ [52] abind_1.4-8            compiler_4.5.2         here_1.0.2            
+ [55] withr_3.0.2            S7_0.2.0               fastDummies_1.7.5     
+ [58] MASS_7.3-65            tools_4.5.2            vipor_0.4.7           
+ [61] lmtest_0.9-40          otel_0.2.0             beeswarm_0.4.0        
+ [64] httpuv_1.6.16          future.apply_1.20.1    goftest_1.2-3         
+ [67] glue_1.8.0             callr_3.7.6            nlme_3.1-168          
+ [70] promises_1.4.0         grid_4.5.2             Rtsne_0.17            
+ [73] getPass_0.2-4          cluster_2.1.8.1        reshape2_1.4.5        
+ [76] generics_0.1.4         gtable_0.3.6           spatstat.data_3.1-9   
+ [79] class_7.3-23           tidyr_1.3.1            data.table_1.17.8     
+ [82] spatstat.geom_3.6-0    RcppAnnoy_0.0.23       ggrepel_0.9.6         
+ [85] RANN_2.6.2             pillar_1.11.1          stringr_1.5.2         
+ [88] spam_2.11-3            RcppHNSW_0.6.0         later_1.4.4           
+ [91] splines_4.5.2          dplyr_1.1.4            lattice_0.22-7        
+ [94] survival_3.8-3         deldir_2.0-4           tidyselect_1.2.1      
+ [97] miniUI_0.1.2           pbapply_1.7-4          knitr_1.50            
+[100] git2r_0.36.2           gridExtra_2.3          scattermore_1.2       
+[103] RhpcBLASctl_0.23-42    xfun_0.58              matrixStats_1.5.0     
+[106] DT_0.34.0              stringi_1.8.7          lazyeval_0.2.2        
+[109] yaml_2.3.10            evaluate_1.0.5         codetools_0.2-20      
+[112] tibble_3.3.0           cli_3.6.5              uwot_0.2.4            
+[115] systemfonts_1.3.1      xtable_1.8-4           reticulate_1.44.1     
+[118] processx_3.8.6         jquerylib_0.1.4        harmony_1.2.4         
+[121] Rcpp_1.1.0             globals_0.19.1         spatstat.random_3.4-2 
+[124] png_0.1-8              ggrastr_1.0.2          spatstat.univar_3.1-4 
+[127] parallel_4.5.2         dotCall64_1.2          listenv_0.10.0        
+[130] viridisLite_0.4.2      scales_1.4.0           ggridges_0.5.7        
+[133] purrr_1.2.2            rlang_1.3.0            cowplot_1.2.0         </code></pre>
+</div>
+</div>
+<div id="interpretation-notes" class="section level1">
+<h1>10. Interpretation notes</h1>
+<p>Patient correction removes differences between hearts from the
+embedding used for mapping. Some of these differences are biological,
+because patients belong to different groups (myogenic, ischemic or
+fibrotic); correction therefore also smooths part of the disease-group
+signal. Zones within a heart are preserved in the patient-only
+references, which is the reason for using them for state mapping.</p>
+<p>The integration metrics are descriptive. Complete patient mixing is
+not expected for every population, because some states occur mainly in
+certain patients or zones; a state that is truly specific to a few
+patients should remain less mixed. The relevant warning sign is a marked
+loss of local structure after correction.</p>
+<p>The leave-one-patient-out test estimates how well published broad
+labels are recovered for a new human heart processed like the reference.
+Microtissue nuclei differ more from the reference than another heart
+does, so their confidence values are expected to be lower, and their
+mapping should be read with the mapping metric of the query report,
+compared with the range of real heart nuclei in section 8.4.</p>
+</div>
+<div id="references" class="section level1">
+<h1>11. References</h1>
+<p>Kuppe C, Ramirez Flores RO, Li Z, et al. Spatial multi-omic map of
+human myocardial infarction. <em>Nature</em> 608, 766–777 (2022). <a
+href="https://doi.org/10.1038/s41586-022-05060-x"
+class="uri">https://doi.org/10.1038/s41586-022-05060-x</a></p>
+<p>Korsunsky I, Millard N, Fan J, et al. Fast, sensitive and accurate
+integration of single-cell data with Harmony. <em>Nature Methods</em>
+16, 1289–1296 (2019). <a
+href="https://doi.org/10.1038/s41592-019-0619-0"
+class="uri">https://doi.org/10.1038/s41592-019-0619-0</a></p>
+<p>Kang JB, Nathan A, Weinand K, et al. Efficient and precise
+single-cell reference atlas mapping with Symphony. <em>Nature
+Communications</em> 12, 5890 (2021). <a
+href="https://doi.org/10.1038/s41467-021-25957-x"
+class="uri">https://doi.org/10.1038/s41467-021-25957-x</a></p>
+<p>Stuart T, Butler A, Hoffman P, et al. Comprehensive integration of
+single-cell data. <em>Cell</em> 177, 1888–1902 (2019). <a
+href="https://doi.org/10.1016/j.cell.2019.05.031"
+class="uri">https://doi.org/10.1016/j.cell.2019.05.031</a></p>
+<br>
+<p>
+<button type="button" class="btn btn-default btn-workflowr btn-workflowr-sessioninfo" data-toggle="collapse" data-target="#workflowr-sessioninfo" style="display: block;">
+<span class="glyphicon glyphicon-wrench" aria-hidden="true"></span>
+Session information
+</button>
+</p>
+<div id="workflowr-sessioninfo" class="collapse">
+<pre class="r"><code>sessionInfo()</code></pre>
+<pre><code>R version 4.5.2 (2025-10-31)
+Platform: x86_64-pc-linux-gnu
+Running under: Ubuntu 24.04.3 LTS
+
+Matrix products: default
+BLAS:   /usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3 
+LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.26.so;  LAPACK version 3.12.0
+
+locale:
+ [1] LC_CTYPE=en_US.UTF-8       LC_NUMERIC=C              
+ [3] LC_TIME=en_US.UTF-8        LC_COLLATE=en_US.UTF-8    
+ [5] LC_MONETARY=en_US.UTF-8    LC_MESSAGES=en_US.UTF-8   
+ [7] LC_PAPER=en_US.UTF-8       LC_NAME=C                 
+ [9] LC_ADDRESS=C               LC_TELEPHONE=C            
+[11] LC_MEASUREMENT=en_US.UTF-8 LC_IDENTIFICATION=C       
+
+time zone: Etc/UTC
+tzcode source: system (glibc)
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+other attached packages:
+[1] ggplot2_4.0.0      Matrix_1.7-4       Seurat_5.4.0       SeuratObject_5.3.0
+[5] sp_2.2-0           workflowr_1.7.2   
+
+loaded via a namespace (and not attached):
+  [1] RColorBrewer_1.1-3     rstudioapi_0.17.1      jsonlite_2.0.0        
+  [4] magrittr_2.0.4         ggbeeswarm_0.7.3       spatstat.utils_3.2-0  
+  [7] farver_2.1.2           rmarkdown_2.30         ragg_1.5.0            
+ [10] fs_2.1.0               vctrs_0.7.3            ROCR_1.0-12           
+ [13] Cairo_1.7-0            spatstat.explore_3.5-3 htmltools_0.5.8.1     
+ [16] sass_0.4.10            sctransform_0.4.3      parallelly_1.46.1     
+ [19] KernSmooth_2.23-26     bslib_0.9.0            htmlwidgets_1.6.4     
+ [22] ica_1.0-3              plyr_1.8.9             plotly_4.11.0         
+ [25] zoo_1.8-14             cachem_1.1.0           whisker_0.4.1         
+ [28] igraph_2.2.1           mime_0.13              lifecycle_1.0.5       
+ [31] pkgconfig_2.0.3        R6_2.6.1               fastmap_1.2.0         
+ [34] symphony_0.1.3         fitdistrplus_1.2-5     future_1.75.0         
+ [37] shiny_1.11.1           digest_0.6.37          patchwork_1.3.2       
+ [40] ps_1.9.1               rprojroot_2.1.1        tensor_1.5.1          
+ [43] RSpectra_0.16-2        irlba_2.3.5.1          textshaping_1.0.4     
+ [46] crosstalk_1.2.2        labeling_0.4.3         progressr_0.18.0      
+ [49] spatstat.sparse_3.1-0  httr_1.4.7             polyclip_1.10-7       
+ [52] abind_1.4-8            compiler_4.5.2         here_1.0.2            
+ [55] withr_3.0.2            S7_0.2.0               fastDummies_1.7.5     
+ [58] MASS_7.3-65            tools_4.5.2            vipor_0.4.7           
+ [61] lmtest_0.9-40          otel_0.2.0             beeswarm_0.4.0        
+ [64] httpuv_1.6.16          future.apply_1.20.1    goftest_1.2-3         
+ [67] glue_1.8.0             callr_3.7.6            nlme_3.1-168          
+ [70] promises_1.4.0         grid_4.5.2             Rtsne_0.17            
+ [73] getPass_0.2-4          cluster_2.1.8.1        reshape2_1.4.5        
+ [76] generics_0.1.4         gtable_0.3.6           spatstat.data_3.1-9   
+ [79] class_7.3-23           tidyr_1.3.1            data.table_1.17.8     
+ [82] spatstat.geom_3.6-0    RcppAnnoy_0.0.23       ggrepel_0.9.6         
+ [85] RANN_2.6.2             pillar_1.11.1          stringr_1.5.2         
+ [88] spam_2.11-3            RcppHNSW_0.6.0         later_1.4.4           
+ [91] splines_4.5.2          dplyr_1.1.4            lattice_0.22-7        
+ [94] survival_3.8-3         deldir_2.0-4           tidyselect_1.2.1      
+ [97] miniUI_0.1.2           pbapply_1.7-4          knitr_1.50            
+[100] git2r_0.36.2           gridExtra_2.3          scattermore_1.2       
+[103] RhpcBLASctl_0.23-42    xfun_0.58              matrixStats_1.5.0     
+[106] DT_0.34.0              stringi_1.8.7          lazyeval_0.2.2        
+[109] yaml_2.3.10            evaluate_1.0.5         codetools_0.2-20      
+[112] tibble_3.3.0           cli_3.6.5              uwot_0.2.4            
+[115] systemfonts_1.3.1      xtable_1.8-4           reticulate_1.44.1     
+[118] processx_3.8.6         jquerylib_0.1.4        harmony_1.2.4         
+[121] Rcpp_1.1.0             globals_0.19.1         spatstat.random_3.4-2 
+[124] png_0.1-8              ggrastr_1.0.2          spatstat.univar_3.1-4 
+[127] parallel_4.5.2         dotCall64_1.2          listenv_0.10.0        
+[130] viridisLite_0.4.2      scales_1.4.0           ggridges_0.5.7        
+[133] purrr_1.2.2            rlang_1.3.0            cowplot_1.2.0         </code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+
+<!-- Adjust MathJax settings so that all math formulae are shown using
+TeX fonts only; see
+https://docs.mathjax.org/en/latest/web/configuration.html. This will make
+the presentation more consistent at the cost of the webpage sometimes
+taking slightly longer to load. Note that this only works because the
+footer is added to webpages before the MathJax javascript. -->
+<script type="text/x-mathjax-config">
+  MathJax.Hub.Config({
+    "HTML-CSS": { availableFonts: ["TeX"] }
+  });
+</script>
+
+
+
+
+</div>
+</div>
+
+</div>
+
+<script>
+
+// add bootstrap table styles to pandoc tables
+function bootstrapStylePandocTables() {
+  $('tr.odd').parent('tbody').parent('table').addClass('table table-condensed');
+}
+$(document).ready(function () {
+  bootstrapStylePandocTables();
+});
+
+
+</script>
+
+<!-- tabsets -->
+
+<script>
+$(document).ready(function () {
+  window.buildTabsets("TOC");
+});
+
+$(document).ready(function () {
+  $('.tabset-dropdown > .nav-tabs > li').click(function () {
+    $(this).parent().toggleClass('nav-tabs-open');
+  });
+});
+</script>
+
+<!-- code folding -->
+<script>
+$(document).ready(function () {
+  window.initializeCodeFolding("hide" === "show");
+});
+</script>
+
+<script>
+$(document).ready(function ()  {
+
+    // temporarily add toc-ignore selector to headers for the consistency with Pandoc
+    $('.unlisted.unnumbered').addClass('toc-ignore')
+
+    // move toc-ignore selectors from section div to header
+    $('div.section.toc-ignore')
+        .removeClass('toc-ignore')
+        .children('h1,h2,h3,h4,h5').addClass('toc-ignore');
+
+    // establish options
+    var options = {
+      selectors: "h1,h2,h3",
+      theme: "bootstrap3",
+      context: '.toc-content',
+      hashGenerator: function (text) {
+        return text.replace(/[.\\/?&!#<>]/g, '').replace(/\s/g, '_');
+      },
+      ignoreSelector: ".toc-ignore",
+      scrollTo: 0
+    };
+    options.showAndHide = true;
+    options.smoothScroll = true;
+
+    // tocify
+    var toc = $("#TOC").tocify(options).data("toc-tocify");
+});
+</script>
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
