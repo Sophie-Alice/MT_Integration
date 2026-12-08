@@ -379,8 +379,10 @@ exported as PNG only.
 
 ```{r helpers}
 use_raster <- rasterise_dense_points && requireNamespace("ggrastr", quietly = TRUE)
-dense_points <- function(...) {
-  layer <- ggplot2::geom_point(...)
+# Enlarges all UMAP points by this factor (1 = original size).
+point_size_factor <- 2
+dense_points <- function(..., size = 0.5) {
+  layer <- ggplot2::geom_point(..., size = size * point_size_factor)
   if (use_raster) ggrastr::rasterise(layer, dpi = 300) else layer
 }
 fmt_n <- function(x) scales::comma(as.numeric(x), accuracy = 1)

@@ -113,6 +113,8 @@ paper_theme <- function(base_size = 11) {
 }
 theme_set(paper_theme())
 
+point_size_factor <- 2
+
 # Rotate the labels of all discrete x-axes (e.g. library names) by 45 degrees,
 # so they do not overlap. Numeric axes are not affected.
 scale_x_discrete <- function(..., guide = ggplot2::guide_axis(angle = 45)) {
@@ -145,7 +147,7 @@ not part of the website repository. `output_root` is the `output/` folder next
 to the workflowr project and is defined the same way in every report.
 
 ```{r kuppe-paths}
-reference_h5ad <- "/scratch/sopwag/CardiacInfarction/Kuppe_2022_snRNA-seq_processed.h5ad"  # ADD THE ABSOLUTE PATH TO YOUR DOWNLOADED snRNA H5AD HERE.
+reference_h5ad <- "/scratch/sopwag/CardiacInfarction/Kuppe_2022_snRNA-seq_processed.h5ad"  # ADD THE ABSOLUTE PATH
 
 # Optional overrides after inspecting checkpoint 1. Empty = propose automatically.
 metadata_overrides <- list(annotation = "", sample = "", donor = "", context = "",
@@ -761,7 +763,7 @@ if (!is.null(embedding)) {
   plot_data <- data.frame(UMAP_1 = embedding[draw_ids, 1], UMAP_2 = embedding[draw_ids, 2],
     broad_flag = factor(broad_flag[draw_ids], levels = names(broad_colors)))
   p_umap <- ggplot(plot_data, aes(UMAP_1, UMAP_2, colour = broad_flag)) +
-    geom_point(size = 0.18, alpha = 0.65, stroke = 0) + coord_equal() +
+    geom_point(size = 0.18 * point_size_factor, alpha = 0.65, stroke = 0) + coord_equal() +
     scale_colour_manual(values = broad_colors, drop = FALSE) +
     guides(colour = guide_legend(override.aes = list(size = 3, alpha = 1))) +
     labs(title = "Published tissue UMAP", subtitle = "Broad flags from supplied labels; provisional interpretation",
@@ -774,7 +776,7 @@ if (!is.null(embedding)) {
     if (is.na(context_field) || length(unique(display_values(metadata[[context_field]]))) > 16L) next
     plot_data$context <- display_values(metadata[[context_field]][draw_ids])
     p_context <- ggplot(plot_data, aes(UMAP_1, UMAP_2, colour = context)) +
-      geom_point(size = 0.18, alpha = 0.65, stroke = 0) + coord_equal() +
+      geom_point(size = 0.18 * point_size_factor, alpha = 0.65, stroke = 0) + coord_equal() +
       guides(colour = guide_legend(override.aes = list(size = 3, alpha = 1))) +
       labs(title = "Published tissue UMAP by supplied context", subtitle = paste("Provisional field:", context_field),
         colour = context_field, caption = "Same displayed nuclei as the lineage plot; context labels have not been recoded.")
@@ -1588,7 +1590,7 @@ for (i in seq_along(k2_files)) {
     k2_index[draw, ],
     ggplot2::aes(UMAP_1, UMAP_2, colour = state_plot)
   ) +
-    ggplot2::geom_point(size = 0.25, alpha = 0.65, stroke = 0) +
+    ggplot2::geom_point(size = 0.25 * point_size_factor, alpha = 0.65, stroke = 0) +
     ggplot2::coord_equal() +
     ggplot2::scale_colour_manual(values = k2_state_colors) +
     ggplot2::guides(
